@@ -95,7 +95,7 @@ On top of the steps above:
 2. End it with `finalize { requireGmsCoreSupport() }`: YouTube Music only signs in through Morphe Patches' MicroG support, and without it the build stops with a message. Say so in the description: "Requires Morphe Patches with MicroG support, applied together in Expert mode."
 3. In the extension, add an `isIncluded()` and an `onMainActivityReady(Activity)` to the patch's class, and start it in `YouTubeMusicHooks.onMainActivityWindowFocusChanged` next to the others, in its own `start(...)` so a failing patch doesn't stop the rest. Include it in the line that decides whether the menu starts.
 4. Give it a `PatchSettings` entry in `settings/Patches.java` (`Patches.all()`, in the order the menu shows) and its keys in `settings/Settings.java`.
-5. Only 9.46.51 is offered (`Constants.kt`), so check the patch on that build.
+5. Only 9.51.51 is offered (`Constants.kt`), so check the patch on that build.
 
 </details>
 
@@ -113,7 +113,7 @@ On top of the steps above:
 <summary>Supporting a new app version</summary>
 
 1. Change the version in `<app>/shared/Constants.kt` (Instagram also keeps its "any version" target).
-2. Add the APKM as a release tagged `<app folder>-<version>` in the test-apks repository, one `.apkm` per version code, named as APKMirror does (`<package>_<version>-<version code>_....apkm`). `verify.yml` patches every version `patches-list.json` lists.
+2. Add the APKM (or the APK, for a version APKMirror has as one) as a release tagged `<app folder>-<version>` in the test-apks repository, one file per version code, named as APKMirror does (`<package>_<version>-<version code>_....apkm` or `.apk`). `verify.yml` patches every version `patches-list.json` lists.
 3. Patch it, then copy the `HOOK` lines of the CLI's output into `.github/hooks/<app>-<version>-<version code>.txt`.
 4. Search the Java extensions and the README for the old version: `compat/Compatibility.java` names the HushGram and Piko versions the Compatibility pages were tried with.
 5. Commit as `bump(<app>): ...`.

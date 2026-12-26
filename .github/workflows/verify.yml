@@ -6,12 +6,12 @@ name: Verify patches
 # (.github/hooks, checked by .github/scripts/check_hooks.sh), or if a unit test fails. Runs before
 # each release, and can be started by hand.
 #
-# The APKMs can't live in this public repo, so they're release assets of a private repo:
+# The APKMs and APKs can't live in this public repo, so they're release assets of a private repo:
 #   repo:  vars.TEST_APKS_REPO (default southstar21dev/test-apks)
-#   tag:   <app>-<version> (instagram-459.0.0.47.68, youtubemusic-9.46.51),
+#   tag:   <app>-<version> (instagram-460.0.0.45.74, youtubemusic-9.51.51),
 #          holding each build of
-#          that version (one .apkm per version code, as builds of one version are obfuscated
-#          differently), named as APKMirror does: <package>_<version>-<version code>_....apkm
+#          that version (one .apkm or .apk per version code, as builds of one version are obfuscated
+#          differently), named as APKMirror does: <package>_<version>-<version code>_....apkm (or .apk)
 #   token: secrets.TEST_APKS_TOKEN, a fine-grained token with read access to that repo's contents
 # Without the token the check is skipped with a warning, except on dev and main, where it fails:
 # nothing is released unverified.
@@ -36,17 +36,17 @@ env:
   TEST_APKS_REPO: ${{ vars.TEST_APKS_REPO || 'southstar21dev/test-apks' }}
   # Morphe Patches, for apps whose patches only build together with some of them (see APPS).
   # Pinned, so a Morphe release can't break ours unnoticed; it needs the patcher above.
-  MORPHE_PATCHES_VERSION: v2.3.0
-  MORPHE_PATCHES_SHA256: 1c37549274a2b6cf7f2e3e099d9b8cb641880b8a7dac323a95638a06bb4509a9
+  MORPHE_PATCHES_VERSION: v2.8.0
+  MORPHE_PATCHES_SHA256: fcef1aa1c63134da725941164457116893896e6146f55c1d51ec4383732892f5
   # Each app: <folder under patches/.../patches/>:<package name>:<display name>[:<Morphe Patches>],
   # with _ for spaces. Its supported versions are the ones patches-list.json names for the package.
   # The optional last part says which Morphe Patches are applied along with ours, for apps whose
   # patches stop the build without them, as runs separated by +: a comma separated list of patch
-  # names applies only those (YouTube Music needs GmsCore support), and default applies Morphe
+  # names applies only those (YouTube Music needs MicroG support), and default applies Morphe
   # Patches' default set, as most people patch it, so clashes with their hooks show up too.
   APPS: >-
     instagram:com.instagram.android:Instagram
-    youtubemusic:com.google.android.apps.youtube.music:YouTube_Music:GmsCore_support+default
+    youtubemusic:com.google.android.apps.youtube.music:YouTube_Music:MicroG_support+default
 
 jobs:
   verify:
@@ -139,7 +139,7 @@ jobs:
             fi
             for version in $versions; do
               if ! assets=$(gh release view "$folder-$version" -R "$TEST_APKS_REPO" --json assets \
-                --jq '.assets[] | select(.name | endswith(".apkm")) | "\(.name) \(.size)"'); then
+                --jq '.assets[] | select(.name | test("\\.apkm?$")) | "\(.name) \(.size)"'); then
                 echo "::error title=Missing APKM::Add $label $version as a release tagged $folder-$version in $TEST_APKS_REPO"
                 exit 1
               fi
@@ -164,7 +164,7 @@ jobs:
         run: |
           while read -r folder version label; do
             mkdir -p "$RUNNER_TEMP/apks/$folder"
-            if ! gh release download "$folder-$version" -R "$TEST_APKS_REPO" -p '*.apkm' -D "$RUNNER_TEMP/apks/$folder"; then
+            if ! gh release download "$folder-$version" -R "$TEST_APKS_REPO" -p '*.apkm' -p '*.apk' -D "$RUNNER_TEMP/apks/$folder"; then
               echo "::error title=Missing APKM::Add $label $version as a release tagged $folder-$version in $TEST_APKS_REPO"
               exit 1
             fi
@@ -204,9 +204,9 @@ jobs:
             runs=("")
             [ -n "$morphe" ] && IFS=+ read -ra runs <<< "$morphe"
 
-            for apkm in "$RUNNER_TEMP/apks/$folder"/*.apkm; do
-              # APKMirror names: <package>_<version>-<version code>_..., shown as "<version> (<code>)".
-              name=$(basename "$apkm" .apkm)
+            for apkm in "$RUNNER_TEMP/apks/$folder"/*.apk*; do
+              # APKMirror names: <package>_<version>-<version code>_....apkm (or .apk), shown as "<version> (<code>)".
+              name=$(basename "$apkm")
               code=$(echo "$name" | sed -E 's/^[^_]+_[^-]+-([0-9]+).*/\1/')
               version_name=$(echo "$name" | sed -E 's/^[^_]+_([^-]+)-.*/\1/')
               version="$version_name ($code)"

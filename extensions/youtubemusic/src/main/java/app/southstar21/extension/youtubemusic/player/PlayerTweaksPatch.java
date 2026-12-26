@@ -143,25 +143,19 @@ public final class PlayerTweaksPatch {
         SeekBarAndTimes.timeTextPaint(paint);
     }
 
-    /** Replaced by the patch: whether the time bar draws its newer seek bar, which grows while dragged. */
-    public static boolean seekBarGrows(View bar) {
-        return false;
+    /**
+     * Replaced by the patch: gives the time bar's seek bar these heights, at rest and while dragged,
+     * in pixels. The last parameter is unused: the patch needs its register.
+     */
+    public static void seekBarSetUp(View bar, int resting, int dragging, Object unused) {
     }
 
-    /** Replaced by the patch: sets the time bar's seek bar up again, as YouTube Music does when its style changes. */
-    public static void seekBarSetUp(View bar) {
+    public static int seekBarResting(int height) {
+        return SeekBarAndTimes.seekBarResting(height);
     }
 
-    public static int seekBarResting(View bar, int height) {
-        return SeekBarAndTimes.seekBarResting(bar, height);
-    }
-
-    public static int seekBarDragging(View bar, int height) {
-        return SeekBarAndTimes.seekBarDragging(bar, height);
-    }
-
-    public static int seekBarPlain(View bar, int height) {
-        return SeekBarAndTimes.seekBarPlain(bar, height);
+    public static int seekBarDragging(int height) {
+        return SeekBarAndTimes.seekBarDragging(height);
     }
 
     public static boolean onPlayerTouch(MotionEvent event) {

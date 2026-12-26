@@ -35,7 +35,7 @@ private const val FADE_CLASS =
 private const val PATCH_NAME = "Player tweaks"
 
 /**
- * How many (check, size) getter pairs YouTube Music 9.46.51's layout style reads. The button
+ * How many (check, size) getter pairs YouTube Music 9.51.51's layout style reads. The button
  * sizes go by position among them, so with any other count they're left alone rather than
  * picking getters that may have moved.
  */
@@ -73,87 +73,54 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
             }
         }
 
-        // The seek bar's thickness. In its newer style the bar itself grows while dragged, between
-        // two heights its setup hands to an animator: both go through the extension, which leaves
-        // them alone in the plain style, where they're the round handle's sizes instead.
+        // The seek bar's thickness. The bar grows while dragged, between two heights that the
+        // player controls hand to an animator when they set the bar up: both go through the
+        // extension, which also builds a new animator when the setting changes.
         optionalHook(PATCH_NAME, "seek bar") {
-            val heights = TimeBarHeightsFingerprint.method
-            val grows = heights.instructions.firstOrNull { it.opcode == Opcode.IGET_BOOLEAN }
-                ?.let { (it as ReferenceInstruction).reference }
-                ?: throw PatchException("Couldn't find the seek bar's style")
-            val index = heights.instructions.indexOfFirst { instruction ->
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                instruction.opcode == Opcode.INVOKE_DIRECT && reference?.name == "<init>" &&
-                    reference.parameterTypes.size == 4
-            }
-            if (index < 0) throw PatchException("Couldn't find the seek bar's heights")
-            val init = heights.getInstruction<Instruction35c>(index)
+            val controls = TimeBarHeightsFingerprint.method
+            val index = controls.instructions.indexOfFirst(::isTimeBarHeightsInit)
+            val init = controls.getInstruction<Instruction35c>(index)
+            val animator = init.registerC
+            val bar = init.registerD
             val resting = init.registerE
             val dragging = init.registerF
-            if (resting > 15 || dragging > 15) throw PatchException("Unexpected registers for the seek bar's heights")
-            // Bridges: whether the bar is in its newer style, and setting it up again (the setup and
-            // the step after it, as the player's controls do when its style changes).
-            val heightsReference = "$TIME_BAR->${heights.name}()V"
-            val after = mutableClassDefBy(
-                "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControls;",
-            ).methods.firstNotNullOfOrNull { method ->
-                val list = method.implementation?.instructions?.toList() ?: return@firstNotNullOfOrNull null
-                val at = list.indexOfFirst {
-                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-                        ref.definingClass == TIME_BAR && ref.name == heights.name && ref.parameterTypes.isEmpty()
-                    } == true
-                }
-                if (at < 0 || at + 1 >= list.size) return@firstNotNullOfOrNull null
-                ((list[at + 1] as? ReferenceInstruction)?.reference as? MethodReference)
-                    ?.takeIf { it.definingClass == TIME_BAR && it.parameterTypes.isEmpty() }
-            } ?: throw PatchException("Couldn't find the seek bar's setup")
-            val growsBridge = extensionMethod(EXTENSION_CLASS, "seekBarGrows", "Z", listOf("Landroid/view/View;")).method
-            val setUpBridge = extensionMethod(EXTENSION_CLASS, "seekBarSetUp", "V", listOf("Landroid/view/View;")).method
+            if (listOf(bar, resting, dragging).any { it > 15 }) {
+                throw PatchException("Unexpected registers for the seek bar's heights")
+            }
+            // Where the bar keeps its animator: the field it's put in right after.
+            val field = controls.instructions.getOrNull(index + 1)?.takeIf {
+                it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == animator &&
+                    it.registerB == bar
+            }?.let { (it as ReferenceInstruction).reference as FieldReference }
+                ?: throw PatchException("Couldn't find the seek bar's height animator")
+            val initReference = init.reference as MethodReference
+            // Its last parameter is only there for its register.
+            val setUpBridge = extensionMethod(
+                EXTENSION_CLASS,
+                "seekBarSetUp",
+                "V",
+                listOf("Landroid/view/View;", "I", "I", "Ljava/lang/Object;"),
+            ).method
 
-            heights.addInstructions(
+            controls.addInstructions(
                 index,
                 """
-                    invoke-static { p0, v$resting }, $EXTENSION_CLASS->seekBarResting(Landroid/view/View;I)I
+                    invoke-static { v$resting }, $EXTENSION_CLASS->seekBarResting(I)I
                     move-result v$resting
-                    invoke-static { p0, v$dragging }, $EXTENSION_CLASS->seekBarDragging(Landroid/view/View;I)I
+                    invoke-static { v$dragging }, $EXTENSION_CLASS->seekBarDragging(I)I
                     move-result v$dragging
-                """,
-            )
-            growsBridge.addInstructions(
-                0,
-                """
-                    check-cast p0, $TIME_BAR
-                    iget-boolean p0, p0, $grows
-                    return p0
                 """,
             )
             setUpBridge.addInstructions(
                 0,
                 """
                     check-cast p0, $TIME_BAR
-                    invoke-virtual { p0 }, $heightsReference
-                    invoke-virtual { p0 }, $TIME_BAR->${after.name}()V
+                    new-instance p3, ${initReference.definingClass}
+                    invoke-direct { p3, p0, p1, p2 }, $initReference
+                    iput-object p3, p0, $field
                     return-void
                 """,
             )
-        }
-
-        // In the plain style the bar is laid out 2 dp high (twice the density) in onMeasure.
-        optionalHook(PATCH_NAME, "plain seek bar") {
-            TimeBarMeasureFingerprint.method.apply {
-                val index = instructions.indexOfFirst { it.opcode == Opcode.FLOAT_TO_INT }
-                if (index < 1 || instructions[index - 1].opcode != Opcode.ADD_FLOAT_2ADDR) {
-                    throw PatchException("Couldn't find the plain seek bar's height")
-                }
-                val register = getInstruction<OneRegisterInstruction>(index).registerA
-                addInstructions(
-                    index + 1,
-                    """
-                        invoke-static { p0, v$register }, $EXTENSION_CLASS->seekBarPlain(Landroid/view/View;I)I
-                        move-result v$register
-                    """,
-                )
-            }
         }
 
         // Every player state change asks the extension first; it may keep the player open.
@@ -258,7 +225,7 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
                 // applied: through the node the style is applied to, and its method setting a margin
                 // in dp at an edge (the one of its two (int, float) methods that calls its own
                 // (int, int) one).
-                val nodeHolder = parameterTypes[4].toString()
+                val nodeHolder = parameterTypes[5].toString()
                 val nodeGetter = classDefBy(nodeHolder).methods.single {
                     it.parameterTypes.isEmpty() && it.returnType.startsWith("L") &&
                         it.returnType != "Ljava/lang/Object;"
@@ -318,9 +285,9 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
                     0,
                     """
                         invoke-static/range { p2 .. p2 }, $EXTENSION_CLASS->lithoTextContext(Ljava/lang/Object;)V
-                        invoke-static/range { p4 .. p5 }, $EXTENSION_CLASS->layoutStyle(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-                        move-result-object p4
-                        if-nez p4, :apply
+                        invoke-static/range { p5 .. p6 }, $EXTENSION_CLASS->layoutStyle(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                        move-result-object p5
+                        if-nez p5, :apply
                         return-void
                     """,
                     ExternalLabel("apply", first),

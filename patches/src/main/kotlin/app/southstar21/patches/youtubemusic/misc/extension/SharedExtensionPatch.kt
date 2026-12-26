@@ -30,7 +30,7 @@ val youTubeMusicSharedExtensionPatch = bytecodePatch {
 }
 
 /**
- * A named YouTube Music patch: for 9.46.51, its [description] followed by the note that it needs
+ * A named YouTube Music patch: for 9.51.51, its [description] followed by the note that it needs
  * Morphe Patches' MicroG support (GmsCore support before Morphe Patches 2.8), and stopping the build
  * without it (see requireGmsCoreSupport).
  */
@@ -78,7 +78,8 @@ internal fun requireGmsCoreSupport() {
             "YouTube Music can't sign in without the MicroG support patch from Morphe Patches " +
                 "(called GmsCore support in older versions). In Morphe Manager, turn on Expert mode " +
                 "and patch YouTube Music with both Morphe Patches (with MicroG support) and " +
-                "southstar21 Patches.",
+                "southstar21 Patches. YouTube Music 9.51.51 needs Morphe Patches 2.7 and " +
+                "Morphe Manager 2.11, or newer.",
         )
     }
 }
