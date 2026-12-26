@@ -16,7 +16,7 @@
   <br>
   <!-- APP_BADGES_START -->
   <img alt="Instagram 459.0.0.47.68" src="https://img.shields.io/badge/459.0.0.47.68-0B0B0F?style=flat&labelColor=30363d&logo=instagram&logoColor=white">
-  <img alt="YouTube Music 9.46.51" src="https://img.shields.io/badge/9.46.51-0B0B0F?style=flat&labelColor=30363d&logo=youtubemusic&logoColor=white">
+  <img alt="YouTube Music 9.51.51" src="https://img.shields.io/badge/9.51.51-0B0B0F?style=flat&labelColor=30363d&logo=youtubemusic&logoColor=white">
   <!-- APP_BADGES_END -->
 </p>
 
@@ -56,12 +56,12 @@
 
 ## Install
 
-1. Install [Morphe Manager](https://morphe.software) 2.10.2 or newer, then tap **Add to Morphe** above, or add `https://github.com/southstar21dev/southstar21-patches` as a patch source by hand.
-2. Download the app's **APKM** bundle from APKMirror, in the version listed under [Patches](#patches).
+1. Install [Morphe Manager](https://morphe.software) 2.12 or newer, then tap **Add to Morphe** above, or add `https://github.com/southstar21dev/southstar21-patches` as a patch source by hand.
+2. Download the app from APKMirror, in the version listed under [Patches](#patches): the **APKM** bundle for Instagram, the **APK** for YouTube Music (arm64-v8a on nearly every phone).
 3. Patch it in Morphe Manager, choose your patches and install. Uninstall the Play Store version first: the patched app is signed with a different key.
 
 > [!NOTE]
-> **YouTube Music** signs in to Google only through **GmsCore support** from Morphe Patches, which Morphe Manager ships with, and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). Turn on **Expert mode** in Morphe Manager (Settings, Patching), patch with both sources ticked, and install MicroG-RE when the app asks. Without GmsCore support, patching stops with a message saying so.
+> **YouTube Music** signs in to Google only through **MicroG support** from Morphe Patches (called GmsCore support before 2.8), which Morphe Manager ships with, and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). Turn on **Expert mode** in Morphe Manager (Settings, Patching), patch with both sources ticked, and install MicroG-RE when the app asks. YouTube Music 9.51.51 needs Morphe Patches 2.7 and Morphe Manager 2.11, or newer, and Morphe Manager may ask you to confirm it, as Morphe Patches call this version experimental. Without MicroG support, patching stops with a message saying so.
 >
 > **Instagram with HushGram or Piko:** both can be patched in together, but a few of their settings overlap with these patches (HushGram's Glass tab bar, for one, makes the navigation bar disappear). **Compatibility** in the patches menu lists the ones you have on, and for each one you pick whose to keep, yours or these. Turning one on in HushGram's settings shows a warning, and you can keep it or turn it straight back off. Where HushGram or Piko takes over something Look would change, like the font or the accent color, Look stands down and the page says so. While Glass tab bar hides the bar, a badge at the bottom of the screen takes you there. HushGram is tested on Instagram 457. Piko supports Instagram 456 and these patches 457, so on 457 Piko's own settings can't be added.
 
@@ -94,7 +94,7 @@
 </details>
 
 <details>
-<summary><b>YouTube Music</b>&nbsp;&nbsp;9 patches, 9.46.51</summary>
+<summary><b>YouTube Music</b>&nbsp;&nbsp;9 patches, 9.51.51</summary>
 <br>
 
 | Patch | What it does | Selected |

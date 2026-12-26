@@ -13,36 +13,28 @@ internal const val TIME_BAR = "Lcom/google/android/apps/youtube/music/watchpage/
 /** The time bar's setup of one of its time text paints: (paint, color, alignRight). */
 internal object TimeBarTextPaintFingerprint : Fingerprint(
     definingClass = TIME_BAR,
-    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Landroid/graphics/Paint;", "I", "Z"),
 )
 
+/** The time bar's height animator's constructor: (time bar, resting height, dragging height). */
+internal fun isTimeBarHeightsInit(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" &&
+        reference.parameterTypes.map { it.toString() } == listOf(TIME_BAR, "I", "I")
+}
+
 /**
- * The time bar's setup of the seek bar's height animator: the one method that builds an object
- * from (time bar, resting height, dragging height, duration).
+ * The player controls' setup of the time bar once they're inflated: the one place that builds the
+ * seek bar's height animator.
  */
 internal object TimeBarHeightsFingerprint : Fingerprint(
-    definingClass = TIME_BAR,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    definingClass = "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControls;",
+    name = "onFinishInflate",
     returnType = "V",
     parameters = listOf(),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            instruction.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT && reference != null &&
-                reference.name == "<init>" &&
-                reference.parameterTypes.map { it.toString() } == listOf(TIME_BAR, "I", "I", "I")
-        } == true
-    },
-)
-
-/** The time bar's onMeasure, which lays out the plain seek bar 2 dp high. */
-internal object TimeBarMeasureFingerprint : Fingerprint(
-    definingClass = TIME_BAR,
-    name = "onMeasure",
-    returnType = "V",
-    parameters = listOf("I", "I"),
+    custom = { method, _ -> method.implementation?.instructions?.any(::isTimeBarHeightsInit) == true },
 )
 
 /**
@@ -78,14 +70,15 @@ internal object TextComponentFingerprint : Fingerprint(
 
 /**
  * The Elements converter that applies a component's layout style from YouTube Music's server
- * data (sizes, minimum sizes, margins, padding, flex), given the conversion context.
+ * data (sizes, minimum sizes, margins, padding, flex): (component context, conversion context,
+ * String, ?, style, node holder, ?).
  */
 internal object LayoutStyleFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, classDef ->
         val parameters = method.parameterTypes.map { it.toString() }
-        parameters.size == 6 && parameters[2] == "Ljava/lang/String;" &&
-            parameters[3] == "Ljava/lang/Object;" &&
+        parameters.size == 7 && parameters[2] == "Ljava/lang/String;" &&
+            parameters[4] == "Ljava/lang/Object;" &&
             classDef.methods.any { it.parameterTypes.size == 2 && it.parameterTypes[0] == "F" && it.parameterTypes[1] == "Landroid/util/DisplayMetrics;" }
     },
 )

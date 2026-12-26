@@ -60,31 +60,38 @@ final class SeekBarAndTimes {
         return PlayerTweaksPatch.isIncluded() && size > 0 && size < PROGRESS_BAR_SCALES.length ? PROGRESS_BAR_SCALES[size] : 1f;
     }
 
-    /** Called by the patch with the newer seek bar's height at rest, in pixels: gives back the chosen one. */
-    static int seekBarResting(View bar, int height) {
+    /** The seek bar's heights as YouTube Music gave them, in pixels; 0 until it has. */
+    private static int ownResting, ownDragging;
+
+    /** Called by the patch with the seek bar's height at rest, in pixels: gives back the chosen one. */
+    static int seekBarResting(int height) {
+        ownResting = height;
         try {
-            if (!PlayerTweaksPatch.seekBarGrows(bar)) return height;
-            return Math.round(height * seekBarScale());
+            shownSeekScale = seekBarScale();
+            return restingHeight();
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Seek bar", t);
             return height;
         }
     }
 
-    /** Called by the patch with the newer seek bar's height while dragged, in pixels: gives back the chosen one. */
-    static int seekBarDragging(View bar, int height) {
+    /** Called by the patch with the seek bar's height while dragged, in pixels: gives back the chosen one. */
+    static int seekBarDragging(int height) {
+        ownDragging = height;
         try {
-            if (!PlayerTweaksPatch.seekBarGrows(bar)) return height;
-            return Math.round(height * (1f + (seekBarScale() - 1f) / 2f));
+            return draggingHeight();
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Seek bar", t);
             return height;
         }
     }
 
-    /** Called by the patch with the plain seek bar's height, in pixels: gives back the chosen one. */
-    static int seekBarPlain(View bar, int height) {
-        return Math.max(1, Math.round(height * seekBarScale()));
+    private static int restingHeight() {
+        return Math.round(ownResting * seekBarScale());
+    }
+
+    private static int draggingHeight() {
+        return Math.round(ownDragging * (1f + (seekBarScale() - 1f) / 2f));
     }
 
     private static float timeScale() {
@@ -106,11 +113,11 @@ final class SeekBarAndTimes {
         View bar = AlbumArt.find(activity.getWindow().getDecorView(), PlayerTweaksPatch.timeBarId);
         if (bar != null) {
             float seek = seekBarScale();
-            if (seek != shownSeekScale) {
+            if (seek != shownSeekScale && ownResting > 0 && ownDragging > 0) {
                 shownSeekScale = seek;
                 try {
-                    // Its heights are taken when it's set up, so it's set up again with the new ones.
-                    PlayerTweaksPatch.seekBarSetUp(bar);
+                    // Its heights are taken when it's set up, so it's given new ones.
+                    PlayerTweaksPatch.seekBarSetUp(bar, restingHeight(), draggingHeight(), null);
                 } catch (Throwable t) {
                     Log.e(YouTubeMusicHooks.TAG, "Seek bar", t);
                 }
