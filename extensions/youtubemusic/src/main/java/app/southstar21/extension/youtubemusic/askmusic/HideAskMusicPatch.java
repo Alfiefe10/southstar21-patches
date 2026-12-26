@@ -33,6 +33,10 @@ public final class HideAskMusicPatch {
             "fullscreen_ask_music_global_entry_button",
             "ask_music",
             "ask_music_banner",
+            // YouTube Music 9.35.54 has no buttons of its own there, but places its server's data fills.
+            "ask_music_global_entry_button_container",
+            "mini_player_ask_music_global_entry_button_container",
+            "fullscreen_ask_music_global_entry_button_container",
     };
 
     private static WeakReference<Activity> installedOn = new WeakReference<>(null);

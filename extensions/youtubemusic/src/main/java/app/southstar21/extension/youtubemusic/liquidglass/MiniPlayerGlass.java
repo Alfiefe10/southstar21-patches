@@ -168,12 +168,15 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         this.titleId = Res.id(activity, "mini_player_title");
         this.subtitleId = Res.id(activity, "mini_player_subtitle");
         this.routeId = Res.id(activity, "mini_player_media_route_container");
-        this.askId = Res.id(activity, "mini_player_ask_music_global_entry_button");
+        this.askId = Res.firstId(activity, "mini_player_ask_music_global_entry_button",
+                "mini_player_ask_music_global_entry_button_container");
         this.playId = Res.id(activity, "mini_player_play_pause_replay_button");
         this.pagerId = Res.id(activity, "mini_player_view_pager_container");
         this.swipeTitleId = Res.id(activity, "swipeable_mini_player_title");
         this.swipeSubtitleId = Res.id(activity, "swipeable_mini_player_subtitle");
-        this.swipeThumbId = Res.id(activity, "swipeable_mini_player_thumbnail_container");
+        // The cover alone in 9.35.54, with nothing around it.
+        this.swipeThumbId = Res.firstId(activity, "swipeable_mini_player_thumbnail_container",
+                "swipeable_mini_player_thumbnail");
         this.previousId = Res.id(activity, "mini_player_previous_button");
         this.nextId = Res.id(activity, "mini_player_next_button");
         this.density = page.getResources().getDisplayMetrics().density;

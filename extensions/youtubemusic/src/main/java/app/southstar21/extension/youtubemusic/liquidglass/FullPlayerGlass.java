@@ -46,7 +46,7 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
     private final int[] location = new int[2];
     private final JellyGlass topRow, controlsRow, switchGlass;
     private final SwitchThumb thumb;
-    private final int songIconId, videoIconId;
+    private final int songIconId, videoIconId, songTextId, videoTextId;
     /** Found views, looked up again after a layout pass (each lookup walks the page). */
     private View top, controls, toggle, sheet, bar;
     private boolean active;
@@ -59,7 +59,7 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         menuId = Res.id(activity, "contextual_menu");
         castId = Res.id(activity, "cast_button_container");
         // Ask Music, the sparkle between cast and the menu (newer versions).
-        askId = Res.id(activity, "ask_music_global_entry_button");
+        askId = Res.firstId(activity, "ask_music_global_entry_button", "ask_music_global_entry_button_container");
         toggleId = Res.id(activity, "audio_video_switch_toggle");
         previousId = Res.id(activity, "player_control_previous_button");
         nextId = Res.id(activity, "player_control_next_button");
@@ -80,6 +80,9 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
                 new JellyGlass.Drop(nextId, 56 * d, 0.06f));
         songIconId = Res.id(activity, "song_icon");
         videoIconId = Res.id(activity, "video_icon");
+        // The switch's words, in place of its icons (some of YouTube Music 9.35.54's players).
+        songTextId = Res.id(activity, "song_text");
+        videoTextId = Res.id(activity, "video_text");
         thumb = new SwitchThumb();
         // The song/video switch: its pill liquid glass in place of YouTube Music's dark one, and
         // a brighter glass thumb under the chosen icon.
@@ -292,7 +295,8 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
 
     /**
      * The switch's thumb: a brighter glass capsule under the chosen icon (the one YouTube Music
-     * leaves untinted), sliding to the other without overshoot or wobble.
+     * leaves untinted) or word (the one its own thumb is on), sliding to the other without
+     * overshoot or wobble.
      */
     private final class SwitchThumb extends Drawable {
         private final Spring x = new Spring(420f, 1f, 0.3f);
@@ -305,11 +309,8 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         /** Follows YouTube Music's choice; moves the spring on a frame. */
         void update(ViewGroup toggle) {
             host = toggle;
-            View song = songIconId == 0 ? null : toggle.findViewById(songIconId);
-            View video = videoIconId == 0 ? null : toggle.findViewById(videoIconId);
-            if (!(song instanceof ImageView) || !(video instanceof ImageView) || song.getWidth() == 0) return;
-            View chosen = ((ImageView) video).getImageTintList() == null
-                    && ((ImageView) song).getImageTintList() != null ? video : song;
+            View chosen = chosen(toggle);
+            if (chosen == null) return;
             float target = chosen.getLeft() + chosen.getWidth() / 2f;
             width = chosen.getWidth();
             height = toggle.getHeight();
@@ -329,6 +330,24 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
             x.step(Math.min(1f / 30f, (now - last) / 1e9f));
             last = now;
             toggle.invalidate();
+        }
+
+        /** The chosen icon or word, or null while that can't be told. */
+        private View chosen(ViewGroup toggle) {
+            View song = find(toggle, songIconId), video = find(toggle, videoIconId);
+            if (song instanceof ImageView && video instanceof ImageView && song.getWidth() != 0) {
+                return ((ImageView) video).getImageTintList() == null
+                        && ((ImageView) song).getImageTintList() != null ? video : song;
+            }
+            song = find(toggle, songTextId);
+            video = find(toggle, videoTextId);
+            Drawable own = toggle == ownThumbOf ? ownThumb : null;
+            if (song == null || video == null || own == null || own.getBounds().isEmpty()
+                    || song.getWidth() == 0 || video.getWidth() == 0) return null;
+            float center = own.getBounds().exactCenterX();
+            float toSong = Math.abs(center - (song.getLeft() + song.getRight()) / 2f);
+            float toVideo = Math.abs(center - (video.getLeft() + video.getRight()) / 2f);
+            return toVideo < toSong ? video : song;
         }
 
         @Override

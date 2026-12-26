@@ -7,13 +7,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val WATCH_WHILE_LAYOUT = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;"
+internal const val WATCH_WHILE_LAYOUT = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;"
 internal const val TIME_BAR = "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;"
 
-/** The time bar's setup of one of its time text paints: (paint, color, alignRight). */
+/** The time bar's setup of one of its time text paints: (paint, color, alignRight). Private in 9.35.54. */
 internal object TimeBarTextPaintFingerprint : Fingerprint(
     definingClass = TIME_BAR,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Landroid/graphics/Paint;", "I", "Z"),
 )
@@ -27,7 +26,7 @@ internal fun isTimeBarHeightsInit(instruction: Instruction): Boolean {
 
 /**
  * The player controls' setup of the time bar once they're inflated: the one place that builds the
- * seek bar's height animator.
+ * seek bar's height animator in 9.51.51.
  */
 internal object TimeBarHeightsFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControls;",
@@ -35,6 +34,36 @@ internal object TimeBarHeightsFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
     custom = { method, _ -> method.implementation?.instructions?.any(::isTimeBarHeightsInit) == true },
+)
+
+/**
+ * The same constructor in 9.35.54, with how long the bar takes to grow last: (time bar, resting
+ * height, dragging height, duration).
+ */
+internal fun isStyledTimeBarHeightsInit(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" &&
+        reference.parameterTypes.map { it.toString() } == listOf(TIME_BAR, "I", "I", "I")
+}
+
+/**
+ * The time bar's own setup of its height animator in 9.35.54, which draws the seek bar in one of
+ * two styles: growing while dragged, as in 9.51.51, or plain, 2 dp high with a round handle (the
+ * heights are the handle's then).
+ */
+internal object StyledTimeBarHeightsFingerprint : Fingerprint(
+    definingClass = TIME_BAR,
+    returnType = "V",
+    parameters = listOf(),
+    custom = { method, _ -> method.implementation?.instructions?.any(::isStyledTimeBarHeightsInit) == true },
+)
+
+/** The time bar's onMeasure, which lays out 9.35.54's plain seek bar 2 dp high. */
+internal object TimeBarMeasureFingerprint : Fingerprint(
+    definingClass = TIME_BAR,
+    name = "onMeasure",
+    returnType = "V",
+    parameters = listOf("I", "I"),
 )
 
 /**
@@ -52,6 +81,7 @@ internal object PlayerStateFingerprint : Fingerprint(
     },
 )
 
+/** WatchWhileLayout's own dispatchTouchEvent, which 9.35.54 doesn't have. */
 internal object WatchWhileLayoutTouchFingerprint : Fingerprint(
     definingClass = WATCH_WHILE_LAYOUT,
     name = "dispatchTouchEvent",
@@ -71,14 +101,14 @@ internal object TextComponentFingerprint : Fingerprint(
 /**
  * The Elements converter that applies a component's layout style from YouTube Music's server
  * data (sizes, minimum sizes, margins, padding, flex): (component context, conversion context,
- * String, ?, style, node holder, ?).
+ * String, ?, style, node holder, ?), without the fourth in 9.35.54. The style is the only Object.
  */
 internal object LayoutStyleFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, classDef ->
         val parameters = method.parameterTypes.map { it.toString() }
-        parameters.size == 7 && parameters[2] == "Ljava/lang/String;" &&
-            parameters[4] == "Ljava/lang/Object;" &&
+        parameters.size in 6..7 && parameters[2] == "Ljava/lang/String;" &&
+            parameters.indexOf("Ljava/lang/Object;") == parameters.size - 3 &&
             classDef.methods.any { it.parameterTypes.size == 2 && it.parameterTypes[0] == "F" && it.parameterTypes[1] == "Landroid/util/DisplayMetrics;" }
     },
 )
