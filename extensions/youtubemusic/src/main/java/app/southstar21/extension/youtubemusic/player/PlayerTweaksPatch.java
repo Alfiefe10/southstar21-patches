@@ -78,7 +78,8 @@ public final class PlayerTweaksPatch {
             timeBarId = Res.id(activity, "time_bar");
             miniPlayerId = Res.id(activity, "mini_player");
             miniPagerId = Res.id(activity, "mini_player_view_pager_container");
-            swipeArtId = Res.id(activity, "swipeable_mini_player_thumbnail_container");
+            // The cover alone in 9.35.54, with nothing around it.
+            swipeArtId = Res.firstId(activity, "swipeable_mini_player_thumbnail_container", "swipeable_mini_player_thumbnail");
             // Morphe Patches' buttons (Miniplayer previous and next buttons), if it's included.
             previousId = Res.id(activity, "mini_player_previous_button");
             nextId = Res.id(activity, "mini_player_next_button");
@@ -149,6 +150,35 @@ public final class PlayerTweaksPatch {
      */
     public static void seekBarSetUp(View bar, int resting, int dragging, Object unused) {
     }
+
+    // YouTube Music 9.35.54's time bar, which has two styles of seek bar.
+
+    /** Replaced by the patch: whether the seek bar grows while dragged, or is the plain one. */
+    public static boolean seekBarGrows(View bar) {
+        return false;
+    }
+
+    /** Replaced by the patch: as above, with how long the seek bar takes to grow, in milliseconds. */
+    public static void seekBarSetUp(View bar, int resting, int dragging, int duration, Object unused) {
+    }
+
+    public static int seekBarResting(View bar, int height) {
+        return SeekBarAndTimes.seekBarResting(bar, height);
+    }
+
+    public static int seekBarDragging(View bar, int height) {
+        return SeekBarAndTimes.seekBarDragging(bar, height);
+    }
+
+    public static void seekBarDuration(int duration) {
+        SeekBarAndTimes.seekBarDuration(duration);
+    }
+
+    public static int seekBarPlain(int height) {
+        return SeekBarAndTimes.seekBarPlain(height);
+    }
+
+    // Any version's.
 
     public static int seekBarResting(int height) {
         return SeekBarAndTimes.seekBarResting(height);

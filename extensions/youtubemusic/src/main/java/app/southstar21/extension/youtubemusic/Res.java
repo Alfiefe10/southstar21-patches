@@ -26,4 +26,13 @@ public final class Res {
     public static int id(Context context, String name) {
         return id(context, name, "id");
     }
+
+    /** The first of these view ids YouTube Music has, or 0: some views have another id in some versions. */
+    public static int firstId(Context context, String... names) {
+        for (String name : names) {
+            int id = id(context, name);
+            if (id != 0) return id;
+        }
+        return 0;
+    }
 }

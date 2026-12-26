@@ -8,8 +8,8 @@ name: Verify patches
 #
 # The APKMs and APKs can't live in this public repo, so they're release assets of a private repo:
 #   repo:  vars.TEST_APKS_REPO (default southstar21dev/test-apks)
-#   tag:   <app>-<version> (instagram-460.0.0.45.74, youtubemusic-9.51.51),
-#          holding each build of
+#   tag:   <app>-<version> (instagram-460.0.0.45.74, youtubemusic-9.35.54,
+#          youtubemusic-9.51.51), holding each build of
 #          that version (one .apkm or .apk per version code, as builds of one version are obfuscated
 #          differently), named as APKMirror does: <package>_<version>-<version code>_....apkm (or .apk)
 #   token: secrets.TEST_APKS_TOKEN, a fine-grained token with read access to that repo's contents

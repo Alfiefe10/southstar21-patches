@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -16,6 +17,7 @@ import app.southstar21.util.extensionMethod
 import app.southstar21.util.markExtensionIncluded
 import app.southstar21.util.optionalHook
 import app.southstar21.util.reportHook
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -25,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val EXTENSION_CLASS =
     "Lapp/southstar21/extension/youtubemusic/player/PlayerTweaksPatch;"
@@ -35,11 +38,12 @@ private const val FADE_CLASS =
 private const val PATCH_NAME = "Player tweaks"
 
 /**
- * How many (check, size) getter pairs YouTube Music 9.51.51's layout style reads. The button
- * sizes go by position among them, so with any other count they're left alone rather than
- * picking getters that may have moved.
+ * How many (check, size) getter pairs the layout style reads: 7 in YouTube Music 9.35.54, and one
+ * more after them in 9.51.51, whose last pair has a type of its own in 9.35.54. The button sizes go
+ * by position among the first 7, so with any other count they're left alone rather than picking
+ * getters that may have moved.
  */
-private const val LAYOUT_STYLE_SIZED_GETTERS = 8
+private val LAYOUT_STYLE_SIZED_GETTERS = 7..8
 
 @Suppress("unused")
 val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
@@ -73,10 +77,15 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
             }
         }
 
-        // The seek bar's thickness. The bar grows while dragged, between two heights that the
-        // player controls hand to an animator when they set the bar up: both go through the
-        // extension, which also builds a new animator when the setting changes.
+        // The seek bar's thickness. The bar grows while dragged, between two heights that an
+        // animator gets when the bar is set up: both go through the extension, which also builds
+        // a new animator when the setting changes. In 9.51.51 the player controls set the bar up.
+        val timeBarSetsHeights = StyledTimeBarHeightsFingerprint.methodOrNull != null
         optionalHook(PATCH_NAME, "seek bar") {
+            if (timeBarSetsHeights) {
+                hookStyledSeekBar()
+                return@optionalHook
+            }
             val controls = TimeBarHeightsFingerprint.method
             val index = controls.instructions.indexOfFirst(::isTimeBarHeightsInit)
             val init = controls.getInstruction<Instruction35c>(index)
@@ -123,6 +132,27 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
             )
         }
 
+        // In 9.35.54's plain style the bar is laid out 2 dp high (twice the density) in onMeasure.
+        // The other style jumps past the hook, to the code after it.
+        if (timeBarSetsHeights) {
+            optionalHook(PATCH_NAME, "plain seek bar") {
+                TimeBarMeasureFingerprint.method.apply {
+                    val index = instructions.indexOfFirst { it.opcode == Opcode.FLOAT_TO_INT }
+                    if (index < 1 || instructions[index - 1].opcode != Opcode.ADD_FLOAT_2ADDR) {
+                        throw PatchException("Couldn't find the plain seek bar's height")
+                    }
+                    val height = getInstruction<OneRegisterInstruction>(index).registerA
+                    addInstructions(
+                        index + 1,
+                        """
+                            invoke-static/range { v$height .. v$height }, $EXTENSION_CLASS->seekBarPlain(I)I
+                            move-result v$height
+                        """,
+                    )
+                }
+            }
+        }
+
         // Every player state change asks the extension first; it may keep the player open.
         optionalHook(PATCH_NAME, "player state") {
             PlayerStateFingerprint.method.apply {
@@ -146,9 +176,29 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
 
         // Touches on the main layout, to notice taps on the buttons under the song, and to
         // seek with a drag along the mini player's progress line (those touches the extension
-        // keeps: the layout reports them handled without passing them on).
+        // keeps: the layout reports them handled without passing them on). 9.35.54's layout has
+        // no dispatchTouchEvent of its own, so it gets one that asks the extension.
         optionalHook(PATCH_NAME, "player touches") {
-            WatchWhileLayoutTouchFingerprint.method.apply {
+            val dispatchTouch = WatchWhileLayoutTouchFingerprint.methodOrNull
+            if (dispatchTouch == null) {
+                val layout = mutableClassDefBy(WATCH_WHILE_LAYOUT)
+                layout.addMethod(
+                    name = "dispatchTouchEvent",
+                    returnType = "Z",
+                    parameters = listOf("Landroid/view/MotionEvent;"),
+                    smali = """
+                        invoke-static { p1 }, $EXTENSION_CLASS->onPlayerTouch(Landroid/view/MotionEvent;)Z
+                        move-result v0
+                        if-nez v0, :kept
+                        invoke-super { p0, p1 }, ${layout.superclass}->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+                        move-result v0
+                        :kept
+                        return v0
+                    """,
+                )
+                return@optionalHook
+            }
+            dispatchTouch.apply {
                 // The hook uses v0, which must not be one of the parameters (this and the event).
                 if (implementation!!.registerCount - parameters.size - 1 < 1) {
                     throw PatchException("No free register for the layout's touches")
@@ -212,9 +262,17 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
         var buttonSizesReported = false
         optionalHook(PATCH_NAME, "layout style") {
             LayoutStyleFingerprint.method.apply {
+                val style = parameterTypes.indexOfFirst { it.toString() == "Ljava/lang/Object;" }
+                // The style is cast first. Its sizes are interfaces with getters too in 9.35.54:
+                // only the style's own count.
+                val styleType = instructions.firstOrNull { it.opcode == Opcode.CHECK_CAST }
+                    ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
+                    ?: throw PatchException("Couldn't find the layout style's type")
                 val getters = instructions.mapNotNull { instruction ->
-                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
-                        ?.takeIf { instruction.opcode == Opcode.INVOKE_INTERFACE && it.parameterTypes.isEmpty() }
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
+                        instruction.opcode == Opcode.INVOKE_INTERFACE && it.definingClass == styleType &&
+                            it.parameterTypes.isEmpty()
+                    }
                 }.distinctBy { it.name }
                 val sizeType = getters.firstOrNull { it.returnType.startsWith("L") }?.returnType
                 val sizes = getters.zipWithNext().filter { (check, size) ->
@@ -225,7 +283,7 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
                 // applied: through the node the style is applied to, and its method setting a margin
                 // in dp at an edge (the one of its two (int, float) methods that calls its own
                 // (int, int) one).
-                val nodeHolder = parameterTypes[5].toString()
+                val nodeHolder = parameterTypes[style + 1].toString()
                 val nodeGetter = classDefBy(nodeHolder).methods.single {
                     it.parameterTypes.isEmpty() && it.returnType.startsWith("L") &&
                         it.returnType != "Ljava/lang/Object;"
@@ -239,18 +297,18 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
                                 ref.parameterTypes.map { type -> type.toString() } == listOf("I", "I")
                         } == true
                 }
-                val end = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-                if (end < 0) throw PatchException("Couldn't find where the layout style is done")
+                val ends = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
+                if (ends.isEmpty()) throw PatchException("Couldn't find where the layout style is done")
                 val gettersStub = extensionMethod(EXTENSION_CLASS, "layoutStyleGetters", "Ljava/lang/String;").method
                 val marginStub = extensionMethod(BUTTONS_CLASS, "margin", "V", listOf("Ljava/lang/Object;", "I", "F")).method
 
                 // Without the expected layout, the labels still go and the buttons keep their sizes.
-                val sizesFound = sizes.size == LAYOUT_STYLE_SIZED_GETTERS
+                val sizesFound = sizes.size in LAYOUT_STYLE_SIZED_GETTERS
                 reportHook(
                     PATCH_NAME,
                     "button sizes",
                     sizesFound,
-                    "${sizes.size} sized getters, $LAYOUT_STYLE_SIZED_GETTERS expected",
+                    "${sizes.size} sized getters, ${LAYOUT_STYLE_SIZED_GETTERS.first} or ${LAYOUT_STYLE_SIZED_GETTERS.last} expected",
                 )
                 buttonSizesReported = true
                 val names = if (sizesFound) {
@@ -276,18 +334,20 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
                         return-void
                     """,
                 )
-                // Jumps to the return land on the new first instruction.
-                replaceInstruction(end, "invoke-static { }, $BUTTONS_CLASS->styled()V")
-                addInstruction(end + 1, "return-void")
+                // Jumps to a return land on the new first instruction.
+                ends.asReversed().forEach { end ->
+                    replaceInstruction(end, "invoke-static { }, $BUTTONS_CLASS->styled()V")
+                    addInstruction(end + 1, "return-void")
+                }
 
                 val first = implementation!!.instructions.first()
                 addInstructions(
                     0,
                     """
                         invoke-static/range { p2 .. p2 }, $EXTENSION_CLASS->lithoTextContext(Ljava/lang/Object;)V
-                        invoke-static/range { p5 .. p6 }, $EXTENSION_CLASS->layoutStyle(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-                        move-result-object p5
-                        if-nez p5, :apply
+                        invoke-static/range { p${style + 1} .. p${style + 2} }, $EXTENSION_CLASS->layoutStyle(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                        move-result-object p${style + 1}
+                        if-nez p${style + 1}, :apply
                         return-void
                     """,
                     ExternalLabel("apply", first),
@@ -457,4 +517,72 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
 
         markExtensionIncluded(EXTENSION_CLASS)
     }
+}
+
+/**
+ * The seek bar's thickness in 9.35.54, where the time bar builds its own animator, for the style it
+ * has (see StyledTimeBarHeightsFingerprint). The extension leaves the plain style's heights alone,
+ * as they're its round handle's.
+ */
+context(patchContext: BytecodePatchContext)
+private fun hookStyledSeekBar() {
+    val setUp = StyledTimeBarHeightsFingerprint.method
+    val index = setUp.instructions.indexOfFirst(::isStyledTimeBarHeightsInit)
+    val init = setUp.getInstruction<Instruction35c>(index)
+    val animator = init.registerC
+    val bar = init.registerD
+    val resting = init.registerE
+    val dragging = init.registerF
+    val duration = init.registerG
+    // Whether the bar grows: the one switch the setup picks its heights by.
+    val grows = setUp.instructions.take(index).filter { it.opcode == Opcode.IGET_BOOLEAN }
+        .map { (it as ReferenceInstruction).reference.toString() }.distinct().singleOrNull()
+        ?: throw PatchException("Couldn't find the seek bar's style")
+    val field = setUp.instructions.getOrNull(index + 1)?.takeIf {
+        it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == animator && it.registerB == bar
+    }?.let { (it as ReferenceInstruction).reference as FieldReference }
+        ?: throw PatchException("Couldn't find the seek bar's height animator")
+    val initReference = init.reference as MethodReference
+    val growsBridge = extensionMethod(EXTENSION_CLASS, "seekBarGrows", "Z", listOf("Landroid/view/View;")).method
+    // Its last parameter is only there for its register.
+    val setUpBridge = extensionMethod(
+        EXTENSION_CLASS,
+        "seekBarSetUp",
+        "V",
+        listOf("Landroid/view/View;", "I", "I", "I", "Ljava/lang/Object;"),
+    ).method
+
+    setUp.addInstructions(
+        index,
+        """
+            invoke-static { v$bar, v$resting }, $EXTENSION_CLASS->seekBarResting(Landroid/view/View;I)I
+            move-result v$resting
+            invoke-static { v$bar, v$dragging }, $EXTENSION_CLASS->seekBarDragging(Landroid/view/View;I)I
+            move-result v$dragging
+            invoke-static { v$duration }, $EXTENSION_CLASS->seekBarDuration(I)V
+        """,
+    )
+    growsBridge.addInstructions(
+        0,
+        """
+            check-cast p0, $TIME_BAR
+            iget-boolean p0, p0, $grows
+            return p0
+        """,
+    )
+    // The bar keeps its animator to itself, and the extension is another class.
+    patchContext.mutableClassDefBy(TIME_BAR).fields.first { it.name == field.name && it.type == field.type }.apply {
+        setAccessFlags(accessFlags and AccessFlags.PRIVATE.value.inv() or AccessFlags.PUBLIC.value)
+    }
+    // Only the animator is new: the setup itself would add the bar's touch listeners once more.
+    setUpBridge.addInstructions(
+        0,
+        """
+            check-cast p0, $TIME_BAR
+            new-instance p4, ${initReference.definingClass}
+            invoke-direct { p4, p0, p1, p2, p3 }, $initReference
+            iput-object p4, p0, $field
+            return-void
+        """,
+    )
 }
