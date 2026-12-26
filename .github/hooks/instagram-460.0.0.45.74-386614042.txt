@@ -1,10 +1,11 @@
-# Optional hooks expected on Instagram 459.0.0.47.68 (version code 386513432): one `<patch>/<hook>: ok|missing` per line.
+# Optional hooks expected on Instagram 460.0.0.45.74 (version code 386614042): one `<patch>/<hook>: ok|missing` per line.
 # Checked by .github/scripts/check_hooks.sh in the verify workflow.
 Shared extension/settings row: ok
 Liquid Glass navigation bar/SurfaceView check: ok
 Liquid Glass navigation bar/Reels viewer created: ok
 Liquid Glass navigation bar/seek bar on every reel: ok
 Liquid Glass navigation bar/navigation gap: ok
+Liquid Glass navigation bar/Instagram's tab bar scroll behavior: ok
 Hide ads/group chat button: ok
 Look/theme qualified styles: ok
 Look/theme color files: ok
