@@ -1,3 +1,15 @@
+## [1.9.0-dev.6](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **YouTube Music:** Accept Morphe Patches' MicroG support, GmsCore support's new name ([#175](https://github.com/southstar21dev/southstar21-patches/issues/175)) ([ac4fb4a](https://github.com/southstar21dev/southstar21-patches/commit/ac4fb4a5dd305755f1aa49f0383c97fc2f0919a9))
+
+### 🚀 Updated App Support
+
+* **Instagram:** Support Instagram 460.0.0.45.74 ([1d0ef33](https://github.com/southstar21dev/southstar21-patches/commit/1d0ef3374a8acc1b2190c85fa93d28fd2987270c))
+* **YouTube Music:** Support 9.35.54 next to 9.51.51 ([358f2fd](https://github.com/southstar21dev/southstar21-patches/commit/358f2fdfda825f8678f1011e677f36fa3e593ad5))
+* **YouTube Music:** Support YouTube Music 9.51.51 ([#175](https://github.com/southstar21dev/southstar21-patches/issues/175)) ([026e719](https://github.com/southstar21dev/southstar21-patches/commit/026e71981cc6424245d1622699c92e725e31fe06))
+
 ## [1.9.0-dev.5](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-24)
 
 ### 🐛 Bug Fixes
