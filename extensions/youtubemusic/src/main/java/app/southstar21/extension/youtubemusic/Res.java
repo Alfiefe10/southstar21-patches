@@ -14,7 +14,7 @@ public final class Res {
     /**
      * The id of YouTube Music's resource {@code name} of {@code type} ("id", "string", "dimen"...),
      * or 0 if it has none. Resources keep the original package name even when the app was renamed
-     * (GmsCore support), so that's tried first, then the app's own.
+     * (MicroG support), so that's tried first, then the app's own.
      */
     public static int id(Context context, String name, String type) {
         Resources res = context.getResources();

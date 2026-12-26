@@ -92,7 +92,7 @@ extensions/<app>/        Java code injected into the app, one Gradle module per 
 On top of the steps above:
 
 1. Start the patch's `execute` with `markYouTubeMusicPatchIncluded(EXTENSION_CLASS)`, so the extension's `isIncluded()` returns true. The patch is `dependsOn(youTubeMusicSharedExtensionPatch)`.
-2. End it with `finalize { requireGmsCoreSupport() }`: YouTube Music only signs in through Morphe Patches' GmsCore support, and without it the build stops with a message. Say so in the description: "Requires Morphe Patches with GmsCore support, applied together in Expert mode."
+2. End it with `finalize { requireGmsCoreSupport() }`: YouTube Music only signs in through Morphe Patches' MicroG support, and without it the build stops with a message. Say so in the description: "Requires Morphe Patches with MicroG support, applied together in Expert mode."
 3. In the extension, add an `isIncluded()` and an `onMainActivityReady(Activity)` to the patch's class, and start it in `YouTubeMusicHooks.onMainActivityWindowFocusChanged` next to the others, in its own `start(...)` so a failing patch doesn't stop the rest. Include it in the line that decides whether the menu starts.
 4. Give it a `PatchSettings` entry in `settings/Patches.java` (`Patches.all()`, in the order the menu shows) and its keys in `settings/Settings.java`.
 5. Only 9.46.51 is offered (`Constants.kt`), so check the patch on that build.

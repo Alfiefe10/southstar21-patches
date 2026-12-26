@@ -61,7 +61,7 @@
 3. Patch it in Morphe Manager, choose your patches and install. Uninstall the Play Store version first: the patched app is signed with a different key.
 
 > [!NOTE]
-> **YouTube Music** signs in to Google only through **GmsCore support** from Morphe Patches, which Morphe Manager ships with, and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). Turn on **Expert mode** in Morphe Manager (Settings, Patching), patch with both sources ticked, and install MicroG-RE when the app asks. Without GmsCore support, patching stops with a message saying so.
+> **YouTube Music** signs in to Google only through **MicroG support** from Morphe Patches (called GmsCore support before 2.8), which Morphe Manager ships with, and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). Turn on **Expert mode** in Morphe Manager (Settings, Patching), patch with both sources ticked, and install MicroG-RE when the app asks. Without MicroG support, patching stops with a message saying so.
 >
 > **Instagram with HushGram or Piko:** both can be patched in together, but a few of their settings overlap with these patches (HushGram's Glass tab bar, for one, makes the navigation bar disappear). **Compatibility** in the patches menu lists the ones you have on, and for each one you pick whose to keep, yours or these. Turning one on in HushGram's settings shows a warning, and you can keep it or turn it straight back off. Where HushGram or Piko takes over something Look would change, like the font or the accent color, Look stands down and the page says so. While Glass tab bar hides the bar, a badge at the bottom of the screen takes you there. HushGram is tested on Instagram 457. Piko supports Instagram 456 and these patches 457, so on 457 Piko's own settings can't be added.
 

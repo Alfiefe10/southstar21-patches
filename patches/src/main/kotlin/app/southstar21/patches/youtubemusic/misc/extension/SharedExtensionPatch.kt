@@ -31,7 +31,8 @@ val youTubeMusicSharedExtensionPatch = bytecodePatch {
 
 /**
  * A named YouTube Music patch: for 9.46.51, its [description] followed by the note that it needs
- * Morphe Patches' GmsCore support, and stopping the build without it (see requireGmsCoreSupport).
+ * Morphe Patches' MicroG support (GmsCore support before Morphe Patches 2.8), and stopping the build
+ * without it (see requireGmsCoreSupport).
  */
 internal fun youTubeMusicPatch(
     name: String,
@@ -40,7 +41,7 @@ internal fun youTubeMusicPatch(
     block: BytecodePatchBuilder.() -> Unit,
 ) = bytecodePatch(
     name = name,
-    description = "$description Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+    description = "$description Requires Morphe Patches with MicroG support, applied together in Expert mode.",
     default = default,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
@@ -53,29 +54,31 @@ internal fun youTubeMusicPatch(
 }
 
 /**
- * Stops the build when Morphe Patches' GmsCore support isn't part of it. A patched YouTube Music
- * can only sign in to Google through MicroG, which that patch sets up; without it the app
- * installs but can't sign in.
+ * Stops the build when Morphe Patches' MicroG support (GmsCore support before 2.8) isn't part of
+ * it. A patched YouTube Music can only sign in to Google through MicroG, which that patch sets up;
+ * without it the app installs but can't sign in.
  *
  * Called from every named YouTube Music patch's `finalize` (see youTubeMusicPatch), which runs
  * after every patch of the run, from every source. (Not from this shared patch: Morphe Manager only stops the build when
  * a patch the user selected fails, and nobody selects a dependency.)
  *
- * GmsCore support's only change to the app itself is a call to its checkGmsCore at the start of
- * MusicActivity.onCreate. Its extension classes alone prove nothing: Morphe Patches add them
- * whenever any of its patches is used.
+ * That patch adds a call to its checkGmsCore(Activity) at the start of MusicActivity.onCreate.
+ * Only the method is matched, not its class, which was renamed along with the patch. Its extension
+ * classes alone prove nothing: Morphe Patches add them whenever any of its patches is used.
  */
 context(patchContext: BytecodePatchContext)
 internal fun requireGmsCoreSupport() {
     val hasGmsCoreSupport = MusicActivityOnCreateFingerprint.method.instructions.any { instruction ->
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        reference != null && reference.definingClass.contains("GmsCoreSupport")
+        reference != null && reference.name == "checkGmsCore" &&
+            reference.parameterTypes.map { it.toString() } == listOf("Landroid/app/Activity;")
     }
     if (!hasGmsCoreSupport) {
         throw PatchException(
-            "YouTube Music can't sign in without the GmsCore support patch from Morphe Patches. " +
-                "In Morphe Manager, turn on Expert mode and patch YouTube Music with both " +
-                "Morphe Patches (with GmsCore support) and southstar21 Patches.",
+            "YouTube Music can't sign in without the MicroG support patch from Morphe Patches " +
+                "(called GmsCore support in older versions). In Morphe Manager, turn on Expert mode " +
+                "and patch YouTube Music with both Morphe Patches (with MicroG support) and " +
+                "southstar21 Patches.",
         )
     }
 }
