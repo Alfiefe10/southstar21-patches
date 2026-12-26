@@ -28,11 +28,11 @@ permissions:
   packages: read
 
 env:
-  # Morphe CLI v2.6.3 runs morphe-patcher 2.8.2, the patcher in Morphe Manager 2.10.2.
+  # Morphe CLI v2.8.0 runs morphe-patcher 2.9.1, the patcher in Morphe Manager 2.12.0.
   # Keep this in step with the patcher Morphe Manager ships.
-  MORPHE_CLI_VERSION: v2.6.3
+  MORPHE_CLI_VERSION: v2.8.0
   # SHA-256 of the downloads below, the release publishes no checksums. Update with the version.
-  MORPHE_CLI_SHA256: 21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628
+  MORPHE_CLI_SHA256: 75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0
   TEST_APKS_REPO: ${{ vars.TEST_APKS_REPO || 'southstar21dev/test-apks' }}
   # Morphe Patches, for apps whose patches only build together with some of them (see APPS).
   # Pinned, so a Morphe release can't break ours unnoticed; it needs the patcher above.
