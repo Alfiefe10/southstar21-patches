@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
+import app.southstar21.extension.instagram.compat.Yields;
 import app.southstar21.extension.shared.liquidglass.BackdropSampler;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.shared.settings.ColorMath;
@@ -201,7 +202,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             lens.setOutlineProvider(null);
         }
 
-        if (!preview && LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.HEADER_BLUR)) {
+        if (!preview && LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.HEADER_BLUR)
+                && !Yields.yields(Yields.Part.HEADER_GLASS)) {
             headerBlur = new HeaderBlurController(bar.getRootView(), density,
                     LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.GLASS_HEADER_BUTTONS));
             // 0 while Shrink is the choice, so the header is not moved.

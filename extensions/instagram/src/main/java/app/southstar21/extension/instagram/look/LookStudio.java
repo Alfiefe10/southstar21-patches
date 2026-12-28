@@ -1,6 +1,6 @@
 package app.southstar21.extension.instagram.look;
 
-import app.southstar21.extension.instagram.Background;
+import app.southstar21.extension.shared.Background;
 
 import android.annotation.SuppressLint;
 import android.animation.Animator;
@@ -57,17 +57,17 @@ import app.southstar21.extension.instagram.compat.Yields;
 import app.southstar21.extension.instagram.liquidglass.GlassPresets;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
-import app.southstar21.extension.shared.settings.BottomSheet;
 import app.southstar21.extension.instagram.settings.ChoiceSetting;
-import app.southstar21.extension.instagram.ui.ColorWheelView;
-import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.instagram.settings.IntSetting;
-import app.southstar21.extension.instagram.ui.PatchIcons;
-import app.southstar21.extension.shared.settings.RestartSplash;
 import app.southstar21.extension.instagram.settings.Setting;
-import app.southstar21.extension.instagram.ui.StudioBase;
-import app.southstar21.extension.shared.settings.SpringSwitch;
+import app.southstar21.extension.instagram.ui.ColorWheelView;
+import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.instagram.ui.Restart;
+import app.southstar21.extension.instagram.ui.StudioBase;
+import app.southstar21.extension.shared.settings.BottomSheet;
+import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.RestartSplash;
+import app.southstar21.extension.shared.settings.SpringSwitch;
 import app.southstar21.extension.shared.settings.Tr;
 
 /**

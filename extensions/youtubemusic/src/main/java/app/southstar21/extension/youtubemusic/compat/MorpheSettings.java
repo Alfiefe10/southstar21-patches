@@ -85,6 +85,17 @@ final class MorpheSettings {
         }
     }
 
+    /** The value of their setting {@code key} as text (a choice's name), or {@code fallback} if it can't be read. */
+    static String text(String key, String fallback) {
+        try {
+            Object setting = find(key);
+            Object value = setting == null ? null : get.invoke(setting);
+            return value == null ? fallback : value.toString();
+        } catch (Throwable t) {
+            return fallback;
+        }
+    }
+
     /**
      * Puts their setting {@code key} back to its default (off for every known clash), through
      * their own setting object, so the value they keep in memory changes too. If that can't be

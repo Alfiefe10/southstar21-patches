@@ -45,7 +45,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
      * How much taller this view is than the bar, half above it and half below, so a swollen
      * drop poking out of the bar is drawn in full whatever the parent clips.
      */
-    final int extraTop;
+    int extraTop;
     private final int touchSlop;
 
     final Spring x = new Spring(420f, 0.68f, 0.3f);
@@ -137,6 +137,25 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         setWillNotDraw(false);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(Math.max(1f, 0.8f * density));
+    }
+
+    /** Room for the drop, its swell and its shadow with {@code style}'s sizes. */
+    void fit(NavbarStyle style) {
+        extraTop = Dims.dp(density, extraTopDp(style.heightDp, style.selectionInsetDp, style.dropScale));
+    }
+
+    /**
+     * How much taller than the bar the lens has to be, in dp. 32 is the default look's; a taller
+     * bar or a larger drop pokes out further, and gets as much more.
+     */
+    static int extraTopDp(int heightDp, int insetDp, float dropScale) {
+        float more = overflowDp(heightDp, insetDp, dropScale) - overflowDp(64, 4, 1.30f);
+        return 32 + 2 * Math.max(0, (int) Math.ceil(more - 0.01f));
+    }
+
+    /** How far the pressed drop, squashed by a fast drag (a fifth taller), pokes past the bar. */
+    private static float overflowDp(int heightDp, int insetDp, float dropScale) {
+        return ((heightDp - 2 * insetDp) * dropScale * 1.2f - heightDp) / 2f;
     }
 
     // region Touch
@@ -353,6 +372,9 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
                 || !lean.isAtRest() || !glow.isAtRest() || settleOnArrival || pendingClick != null || returnAt != 0);
     }
 
+    /** Asked to be drawn, and not drawn yet (see {@link LensLayout#sync}). */
+    boolean asked;
+
     void startAnimating() {
         lastFrame = 0;
         postInvalidateOnAnimation();
@@ -434,6 +456,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        asked = false;
         if (bar.getVisibility() != VISIBLE || lastSelected == null && !tracking) return;
         layout.updatePill();
         if (pill.isEmpty()) return;

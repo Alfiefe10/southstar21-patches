@@ -240,6 +240,7 @@ abstract class Art extends View implements Changes {
 
     /** Lighter settings menu changed: every picture draws again, and moves again if it may. */
     static void refreshAll() {
+        app.southstar21.extension.shared.settings.HeroView.refreshAll();
         for (Art a : new ArrayList<>(ALIVE)) {
             a.lastFrame = 0;
             a.invalidate();
@@ -312,7 +313,8 @@ abstract class Art extends View implements Changes {
         if (demo == null) drawCapsule(canvas);
         else drawCaption(canvas, rh / k - strip / k / 2f);
         canvas.restore();
-        if (!isShown() || !animating()) {
+        // Not under a dialog over the page either (the garage, a sheet): it goes on once that's gone.
+        if (!isShown() || !animating() || !hasWindowFocus()) {
             lastFrame = 0;
             return;
         }
@@ -327,6 +329,12 @@ abstract class Art extends View implements Changes {
             lastFrame = 0;
             postInvalidateDelayed(100);
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) invalidate();
     }
 
     /** The height the picture is drawn in, in dp. */

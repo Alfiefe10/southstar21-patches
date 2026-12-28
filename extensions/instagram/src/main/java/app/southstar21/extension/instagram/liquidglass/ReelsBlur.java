@@ -22,6 +22,7 @@ import android.view.ViewParent;
 import android.widget.SeekBar;
 
 import app.southstar21.extension.shared.liquidglass.BackdropSampler;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.settings.Dims;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -388,6 +389,7 @@ final class ReelsBlur {
         float shrunkBy = 0f;
         holdNow.clear();
         boolean glassSeek = !plain && LiquidGlassNavBarPatch.REELS_GLASS_SEEK.get();
+        boolean glassButtons = !plain && ReelButtonsGlass.supported() && LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS.get();
         for (int i = 0; i < list.getChildCount(); i++) {
             View page = list.getChildAt(i);
             if (!(page instanceof ViewGroup)) continue;
@@ -427,6 +429,7 @@ final class ReelsBlur {
             int hintRoom = liftHint(page, page.getHeight() - liftHeight);
             lift(page, page.getHeight() - liftHeight, seekRoom(page, hintRoom));
             glassSeek(page, video, glassSeek);
+            glassButtons(page, video, glassButtons);
             fadeReelUi(page, pageShrunkBy);
         }
         if (underBar) alignSeekTouch(list);
@@ -1247,6 +1250,21 @@ final class ReelsBlur {
         glass.update(seekBar, page, video);
     }
 
+    /** The glass on each page's play and mute buttons. */
+    private final WeakHashMap<View, ReelButtonsGlass> buttonGlass = new WeakHashMap<>();
+
+    /** Glass on the play and mute buttons in the middle of {@code page} ({@code on}), or Instagram's circles. */
+    private void glassButtons(View page, View video, boolean on) {
+        ReelButtonsGlass glass = buttonGlass.get(page);
+        // Photos have no video to show in the glass.
+        if (!on || video == null) {
+            if (glass != null) glass.release();
+            return;
+        }
+        if (glass == null) buttonGlass.put(page, glass = new ReelButtonsGlass(root, density, PKG));
+        glass.update(page, video);
+    }
+
     /** Turns the seek bars' own drawing back on. */
     private void showSeekBars() {
         if (seekHidden.isEmpty()) return;
@@ -1579,6 +1597,10 @@ final class ReelsBlur {
             }
             seekGlass.clear();
             showSeekBars();
+        });
+        attempt(() -> {
+            for (ReelButtonsGlass glass : buttonGlass.values()) glass.release();
+            buttonGlass.clear();
         });
         attempt(() -> {
             for (View v : shifted.keySet()) {
@@ -2583,6 +2605,8 @@ final class ReelsBlur {
         for (int i = 0; i < layout.getChildCount(); i++) {
             View layer = layout.getChildAt(i);
             if (layer.getVisibility() != View.VISIBLE || layer.getAlpha() == 0f) continue;
+            // A player from before Blur videos was on: its surface can't be recorded (see Siblings).
+            if (Siblings.holdsSurface(layer)) continue;
             RenderLoop.recorded(layer);
             int save = canvas.save();
             canvas.translate(layer.getLeft() + layer.getTranslationX(), layer.getTop() + layer.getTranslationY());

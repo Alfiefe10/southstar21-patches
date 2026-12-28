@@ -122,7 +122,12 @@ final class LensLayout {
         }
         // Only when something changed: an unconditional invalidate here kept the app drawing
         // every frame.
-        if (backdropChanged || owner.tracking || owner.isAnimating()) owner.invalidate();
+        // An animation asks once and goes on by itself as it's drawn: a lens out of sight (scrolled
+        // away, in a preview that's hidden) isn't, and asked for frames without end.
+        if (backdropChanged || owner.tracking || owner.isAnimating() && !owner.asked) {
+            owner.asked = true;
+            owner.invalidate();
+        }
     }
 
     /**

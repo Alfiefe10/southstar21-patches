@@ -42,18 +42,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.instagram.InstagramHooks;
 import app.southstar21.extension.instagram.compat.Compatibility;
 import app.southstar21.extension.instagram.compat.Overlaps;
-import app.southstar21.extension.instagram.InstagramHooks;
 import app.southstar21.extension.instagram.liquidglass.GlassPresets;
-import app.southstar21.extension.instagram.ui.LineIcons;
-import app.southstar21.extension.instagram.ui.Logo;
-import app.southstar21.extension.instagram.ui.PatchIcons;
-import app.southstar21.extension.instagram.Health;
-import app.southstar21.extension.instagram.community.Community;
-import app.southstar21.extension.instagram.ui.StoppedNote;
-import app.southstar21.extension.instagram.ui.StatusNote;
-import app.southstar21.extension.instagram.ui.Restart;
 import app.southstar21.extension.instagram.menu.Changelog;
 import app.southstar21.extension.instagram.menu.CompatTiles;
 import app.southstar21.extension.instagram.menu.MenuPages;
@@ -73,6 +66,13 @@ import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.Settings;
 import app.southstar21.extension.instagram.settings.StringSetting;
 import app.southstar21.extension.instagram.settings.TimeSetting;
+import app.southstar21.extension.instagram.ui.LineIcons;
+import app.southstar21.extension.instagram.ui.Logo;
+import app.southstar21.extension.instagram.ui.PatchIcons;
+import app.southstar21.extension.instagram.ui.Restart;
+import app.southstar21.extension.instagram.ui.StatusNote;
+import app.southstar21.extension.instagram.ui.StoppedNote;
+import app.southstar21.extension.shared.community.Community;
 import app.southstar21.extension.shared.settings.Tr;
 
 /**
@@ -90,6 +90,7 @@ public final class SettingsMenu {
     private static final int PURPLE = SystemColors.PURPLE_LIGHT;
     /** Bug reports' own color, as on their tile. */
     private static final int BUG_RED = 0xFFE5484D;
+    private static final int IDEA_ORANGE = 0xFFE8590C;
     static final long PUSH_MS = 320;
 
     final Activity activity;
@@ -175,7 +176,23 @@ public final class SettingsMenu {
             float cx = at[0] + source.getWidth() / 2f, cy = at[1] + source.getHeight() / 2f;
             menu.origin = new android.graphics.RectF(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2);
         }
-        menu.open(false);
+        menu.open();
+    }
+
+    /** Opens the menu on the page of the theme {@code id}, for a link to it. */
+    public static void openTheme(Activity activity, String id) {
+        show(activity);
+        SettingsMenu menu = current != null ? current.get() : null;
+        if (menu != null) menu.showTheme(new android.os.Handler(android.os.Looper.getMainLooper()), id, 25);
+    }
+
+    /** Once the menu is up, which it is a moment after it's asked to open. */
+    private void showTheme(android.os.Handler handler, String id, int tries) {
+        handler.postDelayed(() -> {
+            if (closed) return;
+            if (pages != null && pages.isAttachedToWindow() && !animating && !stack.isEmpty()) pageBuilders.openTheme(id);
+            else if (tries > 0) showTheme(handler, id, tries - 1);
+        }, tries == 25 ? 450 : 120);
     }
 
     /** Where the menu was when its screen was rebuilt (a theme or font change): "" for Home, else a patch's name. */
@@ -210,7 +227,7 @@ public final class SettingsMenu {
         Settings.init(activity);
         SettingsMenu menu = new SettingsMenu(activity);
         menu.startOnChangelog = true;
-        menu.open(false);
+        menu.open();
     }
 
     private boolean startOnChangelog;
@@ -222,7 +239,7 @@ public final class SettingsMenu {
         Settings.init(activity);
         SettingsMenu menu = new SettingsMenu(activity);
         menu.startOnPatch = patch;
-        menu.open(false);
+        menu.open();
     }
 
     private PatchSettings startOnPatch;
@@ -237,17 +254,11 @@ public final class SettingsMenu {
         SettingsMenu menu = new SettingsMenu(activity);
         menu.startOnReport = true;
         menu.reportPatch = patch;
-        menu.open(false);
+        menu.open();
     }
 
     private boolean startOnReport;
     private String reportPatch;
-
-    /** Opens the menu on the Compatibility page, with the patch list behind it. */
-    public static void showCompatibility(Activity activity) {
-        Settings.init(activity);
-        new SettingsMenu(activity).open(true);
-    }
 
     /** The menu's parts, each in its own class. */
     final MenuPages pageBuilders = new MenuPages(this);
@@ -257,6 +268,7 @@ public final class SettingsMenu {
     final MenuUndo undoStack = new MenuUndo(this);
     final CrashLogs crashLogs = new CrashLogs(this);
     final StylePages stylePages = new StylePages(this);
+    final AboutPage about = new AboutPage(this);
 
     private SettingsMenu(Activity activity) {
         this.activity = activity;
@@ -287,7 +299,7 @@ public final class SettingsMenu {
      * Takes a picture of Instagram first, so the zoom behind the menu moves a picture: zooming
      * Instagram itself makes it draw its whole screen, glass bar and all, on every frame.
      */
-    private void open(boolean compatibility) {
+    private void open() {
         SettingsMenu other = current != null ? current.get() : null;
         if (other != null && other != this && !other.closed) return;
         current = new java.lang.ref.WeakReference<>(this);
@@ -298,19 +310,19 @@ public final class SettingsMenu {
                 android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(decor.getWidth(), decor.getHeight(),
                         android.graphics.Bitmap.Config.ARGB_8888);
                 android.view.PixelCopy.request(app, shot,
-                        result -> open(compatibility, result == android.view.PixelCopy.SUCCESS ? shot : null),
+                        result -> open(result == android.view.PixelCopy.SUCCESS ? shot : null),
                         new android.os.Handler(android.os.Looper.getMainLooper()));
                 return;
             } catch (Throwable ignored) {
             }
         }
-        open(compatibility, null);
+        open(null);
     }
 
     /** The picture of Instagram behind the menu, zoomed in its place; null when there's none. */
     private ImageView backdrop;
 
-    private void open(boolean compatibility, android.graphics.Bitmap shot) {
+    private void open(android.graphics.Bitmap shot) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             closed = true;
             if (shot != null) shot.recycle();
@@ -401,7 +413,6 @@ public final class SettingsMenu {
             }
         });
         push(pageBuilders::buildPatchList, false);
-        if (compatibility) push(() -> pageBuilders.buildCompatibilityPage(Compatibility.Source.HUSHGRAM), false);
         if (startOnChangelog) push(pageBuilders::buildChangelogPage, false);
         if (startOnPatch != null) {
             PatchSettings patch = startOnPatch;
@@ -744,6 +755,8 @@ public final class SettingsMenu {
         endFlight();
         View previous = pages.getChildCount() > 0 ? pages.getChildAt(pages.getChildCount() - 1) : null;
         boolean keep = stack.peek() instanceof LatePage;
+        // Search's keyboard doesn't stay up over the page one of its rows opens.
+        if (previous != null) searchPage.hideKeyboard(previous);
         View view = page.build();
         stack.push(page);
         pages.addView(view);
@@ -1457,15 +1470,11 @@ public final class SettingsMenu {
         // Community next, above the patches.
         list.addView(homeHeading("Community"));
         LinearLayout community = homeCard();
-        community.addView(homeRow(PatchIcons.tile(Icons.Glyph.COMMUNITY, PURPLE, density, 34), true, "Community",
-                true, false, app.southstar21.extension.instagram.community.CommunityPatch.isIncluded()
-                        ? "Glass themes from other people." : "Glass themes from other people. Needs its patch.",
-                null, p.text, true, pageBuilders::openCommunity));
+        community.addView(communityRow());
         community.addView(homeDivider(true));
-        community.addView(homeRow(PatchIcons.tile(Icons.Glyph.BUG, BUG_RED, density, 34), true, "Report a bug",
-                true, false, app.southstar21.extension.instagram.community.Community.canReport()
-                        ? "No account needed. You can follow it here once it's on GitHub."
-                        : "Opens an issue form on GitHub.", null, p.text, true, pageBuilders::openBugReports));
+        community.addView(reportRow());
+        community.addView(homeDivider(true));
+        community.addView(suggestRow());
         // Here, with or without the Community patch: the crashes and their logs.
         community.addView(homeDivider(true));
         community.addView(crashLogsRow());
@@ -1522,15 +1531,9 @@ public final class SettingsMenu {
         }
         View performance = homeRow(PatchIcons.line("bolt", p.icon, density, 22), false, "Performance",
                 Performance.LINE, null, p.text, true, () -> push(pageBuilders::buildPerformancePage, true));
-        // Its line in full, on two lines.
-        View words = ((ViewGroup) performance).getChildAt(1);
-        if (words instanceof ViewGroup && ((ViewGroup) words).getChildCount() > 1
-                && ((ViewGroup) words).getChildAt(1) instanceof TextView) {
-            TextView line = (TextView) ((ViewGroup) words).getChildAt(1);
-            line.setSingleLine(false);
-            line.setMaxLines(2);
-        }
-        app.addView(performance);
+        app.addView(wholeLine(performance));
+        app.addView(homeDivider(false));
+        app.addView(about.row());
         app.addView(homeDivider(false));
         app.addView(restartRow());
         if (!included.isEmpty()) {
@@ -1573,6 +1576,28 @@ public final class SettingsMenu {
         return row;
     }
 
+    /** Home's Community row, also among the search's results, like the two below it. */
+    View communityRow() {
+        return homeRow(PatchIcons.tile(Icons.Glyph.COMMUNITY, PURPLE, density, 34), true, "Community",
+                true, false, app.southstar21.extension.shared.community.CommunityPatch.isIncluded()
+                        ? "Glass themes from other people." : "Glass themes from other people. Needs its patch.",
+                null, pal().text, true, pageBuilders::openCommunity);
+    }
+
+    View reportRow() {
+        return wholeLine(homeRow(PatchIcons.tile(Icons.Glyph.BUG, BUG_RED, density, 34), true, "Report a bug",
+                true, false, app.southstar21.extension.shared.community.Community.canReport()
+                        ? "No account needed. You can follow it here once it's on GitHub."
+                        : "Opens an issue form on GitHub.", null, pal().text, true, pageBuilders::openBugReports));
+    }
+
+    View suggestRow() {
+        return wholeLine(homeRow(PatchIcons.tile(Icons.Glyph.IDEA, IDEA_ORANGE, density, 34), true, "Suggest a feature",
+                true, false, app.southstar21.extension.shared.community.Community.canReport()
+                        ? "Something these patches should do." : "Opens an issue form on GitHub.",
+                null, pal().text, true, pageBuilders::openSuggestion));
+    }
+
     /** Home's Crash logs row, under Report a bug: how many are kept, and when the latest was. */
     View crashLogsRow() {
         Fluid.Palette p = pal();
@@ -1593,7 +1618,7 @@ public final class SettingsMenu {
         Fluid.Palette p = pal();
         return homeRow(PatchIcons.line("globe", p.icon, density, 22), false, "Language", null,
                 sheets.languageLabelWithFlag(MenuLanguage.choice()), p.text, true,
-                () -> sheets.showLanguages(this::replaceTopFading));
+                () -> sheets.showLanguages(this::languageChanged));
     }
 
     /** The App card's reset row, on Home and in search. */
@@ -1760,6 +1785,18 @@ public final class SettingsMenu {
         return row;
     }
 
+    /** {@code row} from {@link #homeRow} with its grey line in full, on two lines. */
+    static View wholeLine(View row) {
+        View words = ((ViewGroup) row).getChildAt(1);
+        if (words instanceof ViewGroup && ((ViewGroup) words).getChildCount() > 1
+                && ((ViewGroup) words).getChildAt(1) instanceof TextView) {
+            TextView line = (TextView) ((ViewGroup) words).getChildAt(1);
+            line.setSingleLine(false);
+            line.setMaxLines(2);
+        }
+        return row;
+    }
+
     /** The home's search: a rounded field that opens the search page. */
     private View searchPill(String hint) {
         Fluid.Palette p = pal();
@@ -1835,6 +1872,14 @@ public final class SettingsMenu {
     /** As {@link #replaceTop()}, the new page fading in over the old (a change of look, like Solid to Liquid Glass). */
     void replaceTopFading() {
         replaceTop(true);
+    }
+
+    /** Another language picked: the page on top is built again in it, and the window turns to its direction. */
+    private void languageChanged() {
+        boolean turned = (root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) != Dims.menuRtl(activity);
+        Dims.turnToMenuDirection(root);
+        // The old page would turn around under the fade.
+        replaceTop(!turned);
     }
 
     private void replaceTop(boolean fading) {
@@ -2243,6 +2288,17 @@ public final class SettingsMenu {
         return labels(title, summary, singleLineSummary, null);
     }
 
+    /** {@code setting}'s tag, measured, so a row can keep its room. */
+    TextView badge(Setting setting) {
+        TextView badge = Fluid.badge(activity, pal(), setting.badge);
+        badge.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(badge.getMeasuredWidth(),
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(dp(8));
+        badge.setLayoutParams(lp);
+        return badge;
+    }
+
     /** The patch whose settings are being laid out, for the rows' "?" buttons. */
     PatchSettings helpPatch;
 
@@ -2276,6 +2332,7 @@ public final class SettingsMenu {
             titleRow.setGravity(Gravity.CENTER_VERTICAL);
             titleRow.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0f));
+            if (setting.badge != null) titleRow.addView(badge(setting));
             if (!TextUtils.isEmpty(setting.help) && !(setting instanceof IntSetting
                     && !":00".equals(((IntSetting) setting).unit))) {
                 titleRow.addView(helpButton(title, setting));

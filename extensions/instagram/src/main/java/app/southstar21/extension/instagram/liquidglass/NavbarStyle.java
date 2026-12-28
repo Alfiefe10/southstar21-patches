@@ -300,13 +300,16 @@ final class NavbarStyle {
     // region Presets, defaults and demos
 
     /**
-     * Looks to apply in one tap from the preview, by name. Each starts from the defaults
-     * (the iOS look) and changes the values listed, by setting key.
+     * Looks to apply in one tap from the preview, by name. Each starts from the defaults and
+     * changes the values listed, by setting key. The first two are the defaults with one style or
+     * the other: which of them an untouched bar is depends on {@link LiquidGlassNavBarPatch#SOUTHSTAR21_STYLE}'s
+     * default, and the ones that don't name a style follow it.
      */
     static final java.util.Map<String, java.util.Map<String, Integer>> PRESETS = new java.util.LinkedHashMap<>();
 
     static {
-        PRESETS.put("iOS", new java.util.HashMap<>());
+        PRESETS.put("southstar21", preset("liquid_glass_southstar21_style", 1));
+        PRESETS.put("iOS", preset("liquid_glass_southstar21_style", 0));
         PRESETS.put("Clear", preset(
                 "liquid_glass_opacity", 55, "liquid_glass_blur_radius", 2, "liquid_glass_refraction", 80,
                 "liquid_glass_edge_clarity", 85, "liquid_glass_vibrancy", 140, "liquid_glass_rim", 120));

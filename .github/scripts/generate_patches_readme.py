@@ -50,6 +50,10 @@ FORM_FACTORS = {
 APP_LOGOS = {
     "com.instagram.android":                 "instagram",
     "com.google.android.apps.youtube.music": "youtubemusic",
+    "com.reddit.frontpage":                  "reddit",
+    "com.twitter.android":                   "x",
+    "com.google.android.youtube":            "youtube",
+    "com.pinterest":                         "pinterest",
 }
 
 BADGE_COLOR       = "0B0B0F"

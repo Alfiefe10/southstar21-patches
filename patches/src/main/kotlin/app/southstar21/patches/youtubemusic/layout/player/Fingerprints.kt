@@ -1,10 +1,13 @@
 package app.southstar21.patches.youtubemusic.layout.player
 
 import app.morphe.patcher.Fingerprint
+import app.southstar21.patches.youtubemusic.misc.notification.CustomActionsFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val WATCH_WHILE_LAYOUT = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;"
@@ -164,3 +167,79 @@ internal object ChildrenConverterFingerprint : Fingerprint(
             calls.any { it.definingClass == "Ljava/util/Collections;" && it.name == "nCopies" }
     },
 )
+
+/** A paint's setColor. */
+internal fun isSetColor(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_VIRTUAL && reference.name == "setColor" &&
+        reference.definingClass == "Landroid/graphics/Paint;" && reference.parameterTypes.map { it.toString() } == listOf("I")
+}
+
+/** A paint's setShader. */
+internal fun isSetShader(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return reference.name == "setShader" && reference.definingClass == "Landroid/graphics/Paint;"
+}
+
+/** PlaybackStateCompat.Builder's setState: (state, position, speed). */
+internal fun isSetPlaybackState(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_VIRTUAL && reference.returnType == "V" &&
+        reference.parameterTypes.map { it.toString() } == listOf("I", "J", "F")
+}
+
+/**
+ * The media session controller's method that makes up the session's playback state when something
+ * changed (which, as bits, is its one parameter). It's run right away; the session gets the state
+ * up to a second later.
+ */
+internal object PlaybackStateFingerprint : Fingerprint(
+    classFingerprint = CustomActionsFingerprint,
+    returnType = "V",
+    parameters = listOf("I"),
+    custom = { method, _ -> method.implementation?.instructions?.any(::isSetPlaybackState) == true },
+)
+
+/** The server flag of the album art across the whole top of the full player. */
+internal const val FULL_SCREEN_ART_FLAG = 45762151L
+
+/** The method a flag's value is read through, called by [instruction]: one of an object's, (..., id, default) -> value. */
+internal fun flagGetter(instruction: Instruction): MethodReference? {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    val parameters = reference.parameterTypes.map { it.toString() }
+    val instance = instruction.opcode == Opcode.INVOKE_VIRTUAL || instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+    return reference.takeIf { instance && it.returnType == "Z" && parameters.takeLast(2) == listOf("J", "Z") }
+}
+
+/**
+ * What a tap on the full player's title opens, if anything: the first link in the title of the song
+ * that's on. The player page's only method without parameters that gives an Optional, and asked too
+ * for whether the title can be tapped.
+ */
+internal object TitleCommandFingerprint : Fingerprint(
+    returnType = "Lj\$/util/Optional;",
+    parameters = listOf(),
+    custom = { method, classDef ->
+        classDef.methods.any { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == WATCH_WHILE_LAYOUT } &&
+            method.implementation?.instructions?.any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "findFirst"
+            } == true
+    },
+)
+
+/** The number of a menu item that opens something, in YouTube's messages. */
+private const val MENU_NAVIGATION_ITEM = 66441108L
+
+/** Gives the command of a menu's item, its one parameter, null for an item without one. */
+internal fun isMenuItemCommand(method: Method, command: String): Boolean {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.size != 1) return false
+    return method.returnType == command &&
+        method.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral == MENU_NAVIGATION_ITEM } == true
+}
+
+/** Gives the text of a menu's item, its one parameter. In the same class as [isMenuItemCommand]'s. */
+internal fun isMenuItemText(method: Method, menuItem: String): Boolean {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Ljava/lang/CharSequence;") return false
+    return method.parameterTypes.map { it.toString() } == listOf(menuItem) &&
+        method.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral == MENU_NAVIGATION_ITEM } == true
+}

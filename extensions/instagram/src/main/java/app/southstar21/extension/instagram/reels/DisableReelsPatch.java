@@ -42,7 +42,8 @@ public final class DisableReelsPatch {
     private static final Health.Feature HOME_FEED = Health.feature("Disable Reels", "Home feed"),
             EXPLORE = Health.feature("Disable Reels", "Explore"),
             STOP_SCROLLING = Health.feature("Disable Reels", "Stop scrolling"),
-            PLAYER_BLOCK = Health.feature("Disable Reels", "Block Reels player");
+            PLAYER_BLOCK = Health.feature("Disable Reels", "Block Reels player"),
+            QUIET = Health.feature("Disable Reels", "Quiet shared reels");
 
     private static final String TAG = "southstar21/DisableReels";
 
@@ -68,6 +69,12 @@ public final class DisableReelsPatch {
             .help("Reels don't open at all, wherever you tap one, also when a friend sends you one. Switch it "
                     + "off for a moment to watch a reel someone sent you.")
             .places("Posts", "Chats", "Explore");
+    static final BooleanSetting QUIET_SHARES = new BooleanSetting("reels_quiet_shares",
+            "Quiet shared reels", "Reels and posts sent to you in chats notify silently.", false, false)
+            .help("When someone sends you a reel or a post, its notification comes without a sound, a vibration "
+                    + "or a popup. It's still in the notification list, and the chat stays unread. Written "
+                    + "messages, photos, voice messages and replies to your stories notify as before.")
+            .places("Reels sent to you", "Posts sent to you", "!Written messages");
 
     public static final PatchSettings SETTINGS = new PatchSettings("reels",
             "Disable Reels",
@@ -76,7 +83,8 @@ public final class DisableReelsPatch {
             new SettingsGroup("Remove Reels from",
                     "Changes apply to newly loaded posts. The Reels tab is in Navigation buttons.",
                     HIDE_IN_FEED, HIDE_IN_EXPLORE),
-            new SettingsGroup("Player", NO_SCROLLING, BLOCK_PLAYER))
+            new SettingsGroup("Player", NO_SCROLLING, BLOCK_PLAYER),
+            new SettingsGroup("Notifications", QUIET_SHARES))
             .scenes(ReelsScene::create)
             .heroes(ReelsHero::create, "Instagram without the endless reels")
             .icon(Icons.Glyph.NO_REELS, SystemColors.PINK_LIGHT)
@@ -241,6 +249,34 @@ public final class DisableReelsPatch {
         Object type = productType(media);
         return type instanceof Enum && "CLIPS".equals(((Enum<?>) type).name());
     }
+
+    // region Notifications
+
+    /**
+     * Called for each notification Instagram is about to show, with its push's category: the kind
+     * of thing it is about, which Instagram's server names the same in every language. Whether to
+     * show it silently, as Instagram does with notifications it finds less important.
+     */
+    @SuppressWarnings("unused")
+    public static boolean showsQuietly(String category) {
+        try {
+            return isSharedPost(category) && SETTINGS.isActive() && QUIET_SHARES.get();
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to check a notification", t);
+            Health.report(QUIET, t);
+            return false;
+        }
+    }
+
+    /**
+     * A reel or a post sent in a chat. Everything else isn't: a story someone sent
+     * ("story_share") or answered ("reel_share": Instagram calls stories reels there) can hold words.
+     */
+    static boolean isSharedPost(String category) {
+        return "direct_v2_clips_share".equals(category) || "direct_v2_media_share".equals(category);
+    }
+
+    // endregion
 
     // region Player
 

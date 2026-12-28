@@ -1,6 +1,6 @@
 package app.southstar21.extension.instagram.profilepicture;
 
-import app.southstar21.extension.instagram.Background;
+import app.southstar21.extension.shared.Background;
 
 import android.Manifest;
 import android.animation.ValueAnimator;

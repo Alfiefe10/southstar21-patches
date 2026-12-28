@@ -53,7 +53,7 @@ final class MenuPatchPages {
         // A moving picture of the patch, then its name and what it's for; plain words if it has none.
         View art = Arts.of(activity, patch, null);
         if (art != null) {
-            list.addView(ArtHeader.build(activity, art, Art.HEIGHT_DP, patch.title, SettingsMenu.shortDescription(patch.description)));
+            list.addView(ArtHeader.build(activity, art, Art.HEIGHT_DP, patch.title, SettingsMenu.shortDescription(Tr.t(patch.description))));
             menu.watch(art);
         } else {
             list.addView(menu.bigTitle(patch.title, patch.description));
@@ -119,7 +119,7 @@ final class MenuPatchPages {
         if (offHint != null) list.addView(offHint, SettingsMenu.matchWrap());
 
         List<Runnable> statusRefresh = new ArrayList<>(pageRefresh);
-        addGroups(list, patch.groups(), dependent);
+        addGroups(list, patch::groups, dependent);
         pageRefresh.addAll(statusRefresh);
         if (patch.master != null) {
             menu.setEnabled(dependent, patch.master.get());
@@ -178,7 +178,9 @@ final class MenuPatchPages {
      * {@code dependent} so the patch's switch can grey them out. A setting that only shows while a
      * switch above it in the same card is on sits indented under it, and folds away with it.
      */
-    void addGroups(LinearLayout list, List<SettingsGroup> groups, List<View> dependent) {
+    void addGroups(LinearLayout list, java.util.function.Supplier<List<SettingsGroup>> now, List<View> dependent) {
+        List<SettingsGroup> groups = now.get();
+        List<TextView> footers = new ArrayList<>();
         bound = new ArrayList<>();
         pageRefresh = new ArrayList<>();
         Map<BooleanSetting, List<View>> folds = new HashMap<>();
@@ -220,12 +222,21 @@ final class MenuPatchPages {
             }
             list.addView(groupCard);
             dependent.add(groupCard);
-            if (!TextUtils.isEmpty(group.footer)) {
-                View footer = menu.footnote(group.footer);
-                list.addView(footer);
-                dependent.add(footer);
-            }
+            TextView footer = menu.footnote(group.footer);
+            footer.setVisibility(TextUtils.isEmpty(group.footer) ? View.GONE : View.VISIBLE);
+            list.addView(footer);
+            dependent.add(footer);
+            footers.add(footer);
         }
+        // The small print can depend on a setting: it changes with it.
+        onPageChange(() -> {
+            List<SettingsGroup> fresh = now.get();
+            for (int i = 0; i < fresh.size() && i < footers.size(); i++) {
+                String text = fresh.get(i).footer;
+                footers.get(i).setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+                if (!TextUtils.isEmpty(text)) footers.get(i).setText(Tr.t(text));
+            }
+        });
     }
 
     /**

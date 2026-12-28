@@ -41,6 +41,16 @@ public abstract class Setting {
     /** A longer explanation behind the setting's "?" button, or null for none. */
     public String help;
 
+    /** A small tag after the setting's name, e.g. "EXPERIMENTAL"; null for none. */
+    public String badge;
+
+    /** Tags the setting with {@code words} after its name, e.g. "EXPERIMENTAL". */
+    @SuppressWarnings("unchecked")
+    public <T extends Setting> T badge(String words) {
+        this.badge = words;
+        return (T) this;
+    }
+
     /** Adds a "?" button to the setting's row that explains it with {@code text}. */
     @SuppressWarnings("unchecked")
     public <T extends Setting> T help(String text) {

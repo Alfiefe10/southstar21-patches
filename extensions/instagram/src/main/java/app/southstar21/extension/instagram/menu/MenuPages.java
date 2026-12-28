@@ -19,29 +19,25 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import app.southstar21.extension.shared.settings.Fluid;
-import app.southstar21.extension.shared.settings.SpringSwitch;
 import app.southstar21.extension.shared.settings.Icons;
 import app.southstar21.extension.shared.settings.Motion;
+import app.southstar21.extension.shared.settings.SpringSwitch;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import app.southstar21.extension.instagram.compat.Compatibility;
-import app.southstar21.extension.instagram.compat.Overlaps;
 import app.southstar21.extension.instagram.Crashes;
 import app.southstar21.extension.instagram.Health;
 import app.southstar21.extension.instagram.InstagramHooks;
 import app.southstar21.extension.instagram.PatchRegistry;
-import app.southstar21.extension.instagram.menu.SettingsMenu.LatePage;
-import app.southstar21.extension.instagram.ui.Logo;
-import app.southstar21.extension.instagram.ui.PatchIcons;
-import app.southstar21.extension.instagram.ui.StoppedNote;
-import app.southstar21.extension.instagram.ui.StatusNote;
 import app.southstar21.extension.instagram.community.HealthMessages;
+import app.southstar21.extension.instagram.compat.Compatibility;
+import app.southstar21.extension.instagram.compat.Overlaps;
 import app.southstar21.extension.instagram.menu.Changelog;
 import app.southstar21.extension.instagram.menu.CompatTiles;
 import app.southstar21.extension.instagram.menu.MenuPages;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
+import app.southstar21.extension.instagram.menu.SettingsMenu.LatePage;
 import app.southstar21.extension.instagram.menu.WhatsNew;
 import app.southstar21.extension.instagram.settings.ActionSetting;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
@@ -49,6 +45,10 @@ import app.southstar21.extension.instagram.settings.IntSetting;
 import app.southstar21.extension.instagram.settings.PatchSettings;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.SettingsGroup;
+import app.southstar21.extension.instagram.ui.Logo;
+import app.southstar21.extension.instagram.ui.PatchIcons;
+import app.southstar21.extension.instagram.ui.StatusNote;
+import app.southstar21.extension.instagram.ui.StoppedNote;
 import app.southstar21.extension.shared.settings.Tr;
 
 /** The menu's pages: the patch list, each patch's page, Customize and About pages, the changelog, Community and Compatibility. */
@@ -80,23 +80,37 @@ final class MenuPages {
     }
 
     /** Community themes' pages, made the first time Community is opened. */
-    private app.southstar21.extension.instagram.community.Pages communityPages;
+    private app.southstar21.extension.shared.community.Pages communityPages;
 
     void openCommunity() {
-        if (!app.southstar21.extension.instagram.community.CommunityPatch.isIncluded()) {
+        if (!app.southstar21.extension.shared.community.CommunityPatch.isIncluded()) {
             settingsMenu.push(this::buildCommunityPage, true);
             return;
         }
         communityPages().open();
     }
 
+    /** A theme's page, from a link to it. */
+    void openTheme(String id) {
+        if (app.southstar21.extension.shared.community.CommunityPatch.isIncluded()) communityPages().openLinked(id);
+    }
+
     /** Report a bug: Community's bug pages, or GitHub's own form without the Community patch. */
     void openBugReports() {
-        if (!app.southstar21.extension.instagram.community.Community.canReport()) {
-            app.southstar21.extension.instagram.community.Community.openNewIssue(settingsMenu.activity);
+        if (!app.southstar21.extension.shared.community.Community.canReport()) {
+            app.southstar21.extension.shared.community.Community.openNewIssue(settingsMenu.activity);
             return;
         }
-        communityPages().openBugs();
+        communityPages().reports.open();
+    }
+
+    /** Community's "Suggest a feature" row. */
+    void openSuggestion() {
+        if (!app.southstar21.extension.shared.community.Community.canReport()) {
+            app.southstar21.extension.shared.community.Community.openNewSuggestion(settingsMenu.activity);
+            return;
+        }
+        communityPages().reports.suggest();
     }
 
     /** A new bug report about {@code patch}, from the foot of its page. */
@@ -106,26 +120,26 @@ final class MenuPages {
 
     /** As above, by the patch's title. */
     void reportBug(String patch) {
-        if (!app.southstar21.extension.instagram.community.Community.canReport()) {
-            app.southstar21.extension.instagram.community.Community.openNewIssue(settingsMenu.activity);
+        if (!app.southstar21.extension.shared.community.Community.canReport()) {
+            app.southstar21.extension.shared.community.Community.openNewIssue(settingsMenu.activity);
             return;
         }
-        communityPages().reportBug(patch);
+        communityPages().reports.reportBug(patch);
     }
 
-    /** A new report about a crash (see Pages#reportCrash), about {@code patch} or none. */
+    /** A new report about a crash (see Reports#reportCrash), about {@code patch} or none. */
     void reportCrash(String patch) {
-        if (!app.southstar21.extension.instagram.community.Community.canReport()) {
-            app.southstar21.extension.instagram.community.Community.openNewIssue(settingsMenu.activity);
+        if (!app.southstar21.extension.shared.community.Community.canReport()) {
+            app.southstar21.extension.shared.community.Community.openNewIssue(settingsMenu.activity);
             return;
         }
-        communityPages().reportCrash(patch);
+        communityPages().reports.reportCrash(patch);
     }
 
-    private app.southstar21.extension.instagram.community.Pages communityPages() {
+    private app.southstar21.extension.shared.community.Pages communityPages() {
         if (communityPages == null) {
-            communityPages = app.southstar21.extension.instagram.community.Community.pages(settingsMenu.activity,
-                    new app.southstar21.extension.instagram.community.Host() {
+            communityPages = new app.southstar21.extension.shared.community.Pages(settingsMenu.activity,
+                    new app.southstar21.extension.shared.community.Host() {
                         @Override
                         public void push(PageBuilder page) {
                             settingsMenu.push((LatePage) page::build, true);
@@ -138,7 +152,9 @@ final class MenuPages {
 
                         @Override
                         public void refresh() {
-                            settingsMenu.refreshTop();
+                            // An answer can come while a page still slides in: it's drawn once that has settled.
+                            if (settingsMenu.animating && !settingsMenu.closing) settingsMenu.pages.postDelayed(this::refresh, 60);
+                            else settingsMenu.refreshTop();
                         }
 
                         @Override
@@ -167,7 +183,7 @@ final class MenuPages {
 
     /** Without the Community patch: what it is, and how to get it. */
     private View buildCommunityPage() {
-        return app.southstar21.extension.instagram.community.Community.unavailablePage(settingsMenu.activity, () -> {
+        return app.southstar21.extension.shared.community.Pages.unavailable(settingsMenu.activity, () -> {
             if (!settingsMenu.pop()) settingsMenu.close();
         });
     }
@@ -175,14 +191,14 @@ final class MenuPages {
     /** Performance: switches for older phones, to turn off what costs the most to draw. */
     View buildPerformancePage() {
         LinearLayout list = settingsMenu.pageList();
-        list.addView(app.southstar21.extension.instagram.preview.HeroHeader.build(settingsMenu.activity,
+        list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity,
                 app.southstar21.extension.instagram.preview.PageHeroes.performance(settingsMenu.activity),
                 "Performance", Performance.LINE, null, null));
         list.addView(settingsMenu.sectionHeader("Menu"));
         LinearLayout card = settingsMenu.cardView();
         card.addView(settingsMenu.rowKit.switchRow(Performance.LIGHTER_MENU, Performance.LIGHTER_MENU.title,
                 Performance.LIGHTER_MENU.summary, on -> {
-                    app.southstar21.extension.instagram.preview.Hero.refreshAll();
+                    app.southstar21.extension.shared.settings.HeroView.refreshAll();
                     app.southstar21.extension.instagram.liquidglass.BarCard.refreshAll();
                 }));
         list.addView(card);
@@ -212,7 +228,7 @@ final class MenuPages {
     View buildHealthPage() {
         Fluid.Palette p = settingsMenu.pal();
         LinearLayout list = settingsMenu.pageList();
-        list.addView(app.southstar21.extension.instagram.preview.HeroHeader.build(settingsMenu.activity,
+        list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity,
                 app.southstar21.extension.instagram.preview.PageHeroes.health(settingsMenu.activity, Health.stoppedCount()), "Health",
                 "If a part of a patch runs into something Instagram changed, it switches itself off so Instagram keeps "
                         + "working, and shows up here.", null, null));
@@ -358,7 +374,7 @@ final class MenuPages {
     View buildChangelogPage() {
         Fluid.Palette p = settingsMenu.pal();
         LinearLayout list = settingsMenu.pageList();
-        list.addView(app.southstar21.extension.instagram.preview.HeroHeader.build(settingsMenu.activity,
+        list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity,
                 app.southstar21.extension.instagram.preview.PageHeroes.changelog(settingsMenu.activity,
                         app.southstar21.extension.instagram.BuildConfig.PATCHES_VERSION), "Changelog",
                 "Instagram changes only", null, null));
@@ -960,7 +976,7 @@ final class MenuPages {
         settingsMenu.watchScene(hero);
         // Translated before the full stop goes on: the tagline is a string of its own.
         String line = patch.tagline != null ? Tr.t(patch.tagline) + "." : Tr.t(patch.description);
-        return app.southstar21.extension.instagram.preview.HeroHeader.build(settingsMenu.activity, hero, patch.title, line,
+        return app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity, hero, patch.title, line,
                 "Learn more", TextUtils.isEmpty(patch.aboutWhat) ? null : () -> settingsMenu.push(() -> buildAboutPage(patch), true));
     }
 
@@ -972,18 +988,18 @@ final class MenuPages {
         try {
             list.addView(settingsMenu.sectionHeader("Something wrong?"));
             LinearLayout card = settingsMenu.cardView();
-            boolean inApp = app.southstar21.extension.instagram.community.Community.canReport();
+            boolean inApp = app.southstar21.extension.shared.community.Community.canReport();
             card.addView(footerRow("bug", Tr.f("Report a bug with %s", Tr.t(patch.title)), inApp
                     ? "Opens a report with this patch and its settings filled in."
                     : "Opens an issue form on GitHub.", null, () -> reportBug(patch)));
             card.addView(settingsMenu.dividerView(56)); // where the rows' words start
             TextView[] count = new TextView[1];
             View known = footerRow("list", "Known issues", Tr.f("Open on GitHub for %s. Yours may be there already.",
-                    Tr.t(patch.title)), count, () -> app.southstar21.extension.instagram.community
+                    Tr.t(patch.title)), count, () -> app.southstar21.extension.shared.community
                     .Community.openKnownIssues(settingsMenu.activity, patch.title));
             card.addView(known);
             list.addView(card);
-            app.southstar21.extension.instagram.community.Community.knownIssues(patch.title, (open, error) -> {
+            app.southstar21.extension.shared.community.Community.knownIssues(patch.title, (open, error) -> {
                 if (open == null || !known.isAttachedToWindow() && known.getParent() == null) return;
                 View sub = known.findViewWithTag("row_sub");
                 if (sub instanceof TextView) {

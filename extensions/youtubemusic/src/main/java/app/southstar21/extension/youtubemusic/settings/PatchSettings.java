@@ -217,7 +217,7 @@ public final class PatchSettings {
         }
         if (afterReset != null && !ran.containsKey(afterReset)) {
             try {
-                afterReset.run(activity);
+                afterReset.run(YouTubeMusicHooks.mainOr(activity));
             } catch (Throwable t) {
                 Log.e(YouTubeMusicHooks.TAG, "Reset of " + title + " failed", t);
             }

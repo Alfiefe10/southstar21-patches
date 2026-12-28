@@ -15,11 +15,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
+import app.southstar21.extension.shared.compat.MorphePreferences;
+import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
 import app.southstar21.extension.youtubemusic.settings.Settings;
-import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Settings of Morphe Patches' own YouTube Music patches that are known to break these patches,
@@ -153,6 +154,19 @@ public final class Compatibility {
         return active;
     }
 
+    /** Morphe Patches' changed settings, for a report: {title, value, "clash" or ""}. Null without them. */
+    public static List<String[]> changed() {
+        SharedPreferences stored = MorpheSettings.installed() ? MorpheSettings.preferences() : null;
+        if (stored == null) return null;
+        List<String> clashing = new ArrayList<>();
+        for (Clash clash : active()) clashing.add(clash.key);
+        try {
+            return MorphePreferences.changed(stored.getAll(), clashing);
+        } catch (Throwable t) {
+            return new ArrayList<>();
+        }
+    }
+
     /** Morphe Patches' preference key for their glass navigation bar. */
     private static final String GLASS_BAR_KEY = "morphe_music_navigation_bar_glass";
 
@@ -164,6 +178,24 @@ public final class Compatibility {
     public static boolean morpheGlassBarOn() {
         try {
             return MorpheSettings.inBuild(GLASS_BAR_KEY) && MorpheSettings.bool(GLASS_BAR_KEY, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Whether the Morphe Patches switch stored under {@code key} is in this app and on. */
+    public static boolean morpheOn(String key) {
+        try {
+            return MorpheSettings.inBuild(key) && MorpheSettings.bool(key, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Whether the Morphe Patches choice stored under {@code key} is in this app and isn't {@code fallback}. */
+    public static boolean morpheChanged(String key, String fallback) {
+        try {
+            return MorpheSettings.inBuild(key) && !fallback.equals(MorpheSettings.text(key, fallback));
         } catch (Throwable t) {
             return false;
         }

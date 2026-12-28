@@ -2,32 +2,45 @@ package app.southstar21.patches.youtubemusic.layout.player
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.southstar21.patches.youtubemusic.layout.playercolor.PlayerColorsFingerprint
 import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicPatch
 import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicSharedExtensionPatch
 import app.southstar21.patches.youtubemusic.misc.litho.ElementEncodeFingerprint
 import app.southstar21.patches.youtubemusic.misc.litho.youTubeMusicComponentFilterPatch
+import app.southstar21.patches.youtubemusic.misc.navigation.TabNavigationFingerprint
+import app.southstar21.patches.youtubemusic.misc.navigation.bridgeBrowseId
+import app.southstar21.patches.youtubemusic.misc.playback.PlaybackServiceFingerprint
+import app.southstar21.patches.youtubemusic.misc.playback.playingSongPatch
 import app.southstar21.util.extensionMethod
 import app.southstar21.util.markExtensionIncluded
 import app.southstar21.util.optionalHook
 import app.southstar21.util.reportHook
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
+import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS =
     "Lapp/southstar21/extension/youtubemusic/player/PlayerTweaksPatch;"
@@ -35,7 +48,41 @@ private const val BUTTONS_CLASS =
     "Lapp/southstar21/extension/youtubemusic/player/ButtonOrder;"
 private const val FADE_CLASS =
     "Lapp/southstar21/extension/youtubemusic/player/PlayerFade;"
+private const val COLOR_CLASS =
+    "Lapp/southstar21/extension/youtubemusic/player/SeekBarColor;"
+private const val SPEED_CLASS =
+    "Lapp/southstar21/extension/youtubemusic/player/PlaybackSpeed;"
+private const val SQUARE_CLASS =
+    "Lapp/southstar21/extension/youtubemusic/player/SquareArt;"
+private const val TITLE_CLASS =
+    "Lapp/southstar21/extension/youtubemusic/player/AlbumFromTitle;"
 private const val PATCH_NAME = "Player tweaks"
+
+/**
+ * The receiver Android starts as Bluetooth headphones connect. Off here: its switch in the menu turns
+ * it on. Exported, as Bluetooth is another app to Android; only Android may send its actions.
+ */
+private val headphonesReceiverPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val application = document.documentElement.getElementsByTagName("application").item(0) as Element
+            val receiver = document.createElement("receiver").apply {
+                setAttribute("android:name", "app.southstar21.extension.youtubemusic.player.HeadphonesReceiver")
+                setAttribute("android:enabled", "false")
+                setAttribute("android:exported", "true")
+            }
+            val filter = document.createElement("intent-filter")
+            listOf(
+                "android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED",
+                "android.bluetooth.action.LE_AUDIO_CONNECTION_STATE_CHANGED",
+            ).forEach { action ->
+                filter.appendChild(document.createElement("action").apply { setAttribute("android:name", action) })
+            }
+            receiver.appendChild(filter)
+            application.appendChild(receiver)
+        }
+    }
+}
 
 /**
  * How many (check, size) getter pairs the layout style reads: 7 in YouTube Music 9.35.54, and one
@@ -49,14 +96,20 @@ private val LAYOUT_STYLE_SIZED_GETTERS = 7..8
 val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
     name = PATCH_NAME,
     description = "Adds player options to the southstar21 Patches menu in the top bar: the buttons under the " +
-        "song with only their icons, without dislike or in your own order, hiding or resizing the album art in the player and the mini player, " +
-        "a thicker seek bar with bigger or bold times under it, fading songs in and out, the player staying open when you start " +
+        "song with only their icons, without dislike or in your own order, hiding or resizing the album art in the player and the mini player, the square album art where YouTube Music shows it full screen, " +
+        "a thicker or colored seek bar with bigger or bold times under it, playback speed, fading songs in and out, playing the last " +
+        "song when headphones connect or the app opens, the player staying open when you start " +
         "a mix from it, and " +
         "seeking from the mini player.",
     default = false,
 ) {
     // The component filter hides the dislike button.
-    dependsOn(youTubeMusicSharedExtensionPatch, youTubeMusicComponentFilterPatch)
+    dependsOn(
+        youTubeMusicSharedExtensionPatch,
+        youTubeMusicComponentFilterPatch,
+        headphonesReceiverPatch,
+        playingSongPatch,
+    )
 
     execute {
         // Every feature hooks on its own: one that doesn't match this build is reported missing
@@ -127,6 +180,86 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
                     new-instance p3, ${initReference.definingClass}
                     invoke-direct { p3, p0, p1, p2 }, $initReference
                     iput-object p3, p0, $field
+                    return-void
+                """,
+            )
+        }
+
+        // The seek bar's color. The time bar and the mini player's line, which extend the same class,
+        // set their paints' colors in one method: the part played (with a gradient, on some
+        // accounts), the handle, and last the track and the part loaded, which keep theirs.
+        optionalHook(PATCH_NAME, "seek bar color") {
+            val base = classDefBy(TIME_BAR).superclass
+            val bars = mutableListOf<String>()
+            classDefForEach { classDef ->
+                if (classDef.superclass == base && classDef.methods.any(::setsBarColors)) bars += classDef.type
+            }
+            if (TIME_BAR !in bars) throw PatchException("Couldn't find where the seek bar gets its colors")
+            if (bars.size < 2) throw PatchException("Couldn't find the mini player's line")
+            bars.forEach { type ->
+                mutableClassDefBy(type).methods.single(::setsBarColors).apply {
+                    val calls = instructions.withIndex().filter { isSetColor(it.value) }.map { it.index }
+
+                    // The color comes right from a getter, and the paint had no gradient set or cleared.
+                    fun plain(position: Int): Boolean {
+                        val index = calls[position]
+                        val since = if (position == 0) 0 else calls[position - 1]
+                        return instructions[index - 1].opcode == Opcode.MOVE_RESULT &&
+                            instructions[index - 2].opcode == Opcode.INVOKE_INTERFACE &&
+                            instructions.subList(since, index).none(::isSetShader)
+                    }
+                    val track = (calls.size - 2 downTo 0).firstOrNull { plain(it) && plain(it + 1) }
+                        ?: throw PatchException("Couldn't tell the seek bar's paints apart in $type")
+                    calls.filterIndexed { position, _ -> position != track && position != track + 1 }.forEach { index ->
+                        val call = getInstruction<Instruction35c>(index)
+                        replaceInstruction(
+                            index,
+                            "invoke-static { v${call.registerC}, v${call.registerD} }, " +
+                                "$COLOR_CLASS->paint(Landroid/graphics/Paint;I)V",
+                        )
+                    }
+                }
+            }
+        }
+
+        // The playback service (see playingSongPatch), for the speed button: bridges to its speed.
+        // Each speed set on it goes through the extension, as YouTube Music sets the normal one with
+        // each song.
+        optionalHook(PATCH_NAME, "playback speed") {
+            val service = PlaybackServiceFingerprint.originalClassDef.type
+            val serviceClass = mutableClassDefBy(service)
+            val setSpeed = serviceClass.methods.single { method ->
+                method.returnType == "V" && method.parameterTypes.map { it.toString() } == listOf("F") &&
+                    method.implementation?.instructions?.any {
+                        val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                        ref != null && ref.name == "<init>" &&
+                            ref.parameterTypes.map { type -> type.toString() } == listOf("F", "Ljava/lang/Float;")
+                    } == true
+            }
+            val speed = serviceClass.methods.single {
+                it.returnType == "F" && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags)
+            }
+            setSpeed.addInstructions(
+                0,
+                """
+                    invoke-static/range { p1 .. p1 }, $SPEED_CLASS->requested(F)F
+                    move-result p1
+                """,
+            )
+            extensionMethod(SPEED_CLASS, "speed", "F", listOf("Ljava/lang/Object;")).method.addInstructions(
+                0,
+                """
+                    check-cast p0, $service
+                    invoke-virtual { p0 }, $speed
+                    move-result p0
+                    return p0
+                """,
+            )
+            extensionMethod(SPEED_CLASS, "setSpeed", "V", listOf("Ljava/lang/Object;", "F")).method.addInstructions(
+                0,
+                """
+                    check-cast p0, $service
+                    invoke-virtual { p0, p1 }, $setSpeed
                     return-void
                 """,
             )
@@ -515,9 +648,170 @@ val youTubeMusicPlayerTweaksPatch = youTubeMusicPatch(
             }
         }
 
+        // Where the song is, for the fades, as YouTube Music makes up its media session's state: the
+        // session itself hears of a new song up to a second into it.
+        optionalHook(PATCH_NAME, "playback state") {
+            PlaybackStateFingerprint.method.apply {
+                val index = instructions.indexOfFirst(::isSetPlaybackState)
+                val call = getInstruction<Instruction35c>(index)
+                addInstructions(
+                    index,
+                    "invoke-static { v${call.registerD}, v${call.registerE}, v${call.registerF}, v${call.registerG} }, " +
+                        "$FADE_CLASS->state(IJF)V",
+                )
+            }
+        }
+
+        // The album art across the top of the screen is one server flag. All of its readers go
+        // through one method, (..., flag, default) -> value, which gets the flag's id from the
+        // extension: another id, unknown to the server, while the square cover is wanted.
+        optionalHook(PATCH_NAME, "square album art") {
+            val reads = PlayerColorsFingerprint.method.instructions.toList()
+            val flag = reads.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == FULL_SCREEN_ART_FLAG }
+            val getter = reads.drop(flag + 1).take(3).firstNotNullOfOrNull(::flagGetter)
+                ?: throw PatchException("Couldn't find the method flags are read through")
+            mutableClassDefBy(getter.definingClass).methods.single { MethodUtil.methodSignaturesMatch(it, getter) }.apply {
+                // The id comes right before the default, the last parameter.
+                val id = implementation!!.registerCount - 3
+                addInstructions(
+                    0,
+                    """
+                        invoke-static/range { v$id .. v${id + 1} }, $SQUARE_CLASS->flag(J)J
+                        move-result-wide v$id
+                    """,
+                )
+            }
+            extensionMethod(SQUARE_CLASS, "isHooked", "Z").method.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """,
+            )
+        }
+
+        // A tap on the title opens the first link in it. The song's album is in the player's menu, as
+        // Go to album: with the switch on, its command is given in place of the title's own, and
+        // YouTube Music's tap runs it.
+        var found: Method? = null
+        optionalHook(PATCH_NAME, "album from the title") {
+            val title = TitleCommandFingerprint.method
+            val command = TabNavigationFingerprint.method.parameterTypes[0].toString()
+            classDefForEach { classDef ->
+                if (found == null) found = classDef.methods.firstOrNull { isMenuItemCommand(it, command) }
+            }
+            val itemCommand = found ?: throw PatchException("Couldn't find a menu item's command")
+            val menuItem = itemCommand.parameterTypes[0].toString()
+
+            // The song that's on, which has its menu too.
+            val songIndex = title.instructions.indexOfFirst { instruction ->
+                instruction.opcode == Opcode.CHECK_CAST &&
+                    classDefByOrNull(((instruction as ReferenceInstruction).reference as TypeReference).type)
+                        ?.let { AccessFlags.INTERFACE.isSet(it.accessFlags) } == true
+            }
+            if (songIndex < 0) throw PatchException("Couldn't find the song in the title's command")
+            val songRegister = title.getInstruction<OneRegisterInstruction>(songIndex).registerA
+            val song = ((title.getInstruction(songIndex) as ReferenceInstruction).reference as TypeReference).type
+
+            // The message that lists menu items: its table names the list's field right before their type.
+            fun itemsField(type: String): String? = classDefByOrNull(type)?.methods?.firstNotNullOfOrNull { method ->
+                val table = method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference }.orEmpty()
+                val at = table.indexOfFirst { (it as? TypeReference)?.type == menuItem }
+                (table.getOrNull(at - 1) as? StringReference)?.string
+            }
+            val menu = classDefByOrNull(song)!!.methods.firstOrNull {
+                it.parameterTypes.isEmpty() && it.returnType.startsWith("L") && itemsField(it.returnType) != null
+            } ?: throw PatchException("Couldn't find the song's menu")
+            val items = classDefByOrNull(menu.returnType)!!.fields.single { it.name == itemsField(menu.returnType) }
+            // Holds whether there's a song on, which has been checked by then.
+            val free = title.instructions.toList().subList(0, songIndex).last { it.opcode == Opcode.MOVE_RESULT }
+                .let { (it as OneRegisterInstruction).registerA }
+            if (free == songRegister) throw PatchException("No register free for the album")
+
+            bridgeBrowseId(TITLE_CLASS)
+            extensionMethod(TITLE_CLASS, "menuItems", "Ljava/util/List;", listOf("Ljava/lang/Object;")).method.addInstructions(
+                0,
+                """
+                    check-cast p0, $song
+                    invoke-interface { p0 }, $menu
+                    move-result-object p0
+                    if-eqz p0, :none
+                    iget-object p0, p0, $items
+                    return-object p0
+                    :none
+                    const/4 p0, 0x0
+                    return-object p0
+                """,
+            )
+            extensionMethod(TITLE_CLASS, "itemCommand", "Ljava/lang/Object;", listOf("Ljava/lang/Object;")).method.addInstructions(
+                0,
+                """
+                    check-cast p0, $menuItem
+                    invoke-static { p0 }, $itemCommand
+                    move-result-object p0
+                    return-object p0
+                """,
+            )
+            title.addInstructionsWithLabels(
+                songIndex + 1,
+                """
+                    invoke-static { v$songRegister }, $TITLE_CLASS->albumCommand(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$free
+                    if-eqz v$free, :own
+                    invoke-static { v$free }, ${title.returnType}->of(Ljava/lang/Object;)${title.returnType}
+                    move-result-object v$free
+                    return-object v$free
+                """,
+                ExternalLabel("own", title.getInstruction(songIndex + 1)),
+            )
+        }
+
+        optionalHook(PATCH_NAME, "album from the title, description") {
+            val itemCommand = found ?: throw PatchException("No menu item's command")
+            val itemText = classDefByOrNull(itemCommand.definingClass)!!.methods.singleOrNull {
+                isMenuItemText(it, itemCommand.parameterTypes[0].toString())
+            } ?: throw PatchException("Couldn't find a menu item's text")
+
+            // Where the title is set up: its description, then whether it can be tapped, by its command.
+            val title = TitleCommandFingerprint.method
+            fun clickableIndex(method: Method): Int {
+                val instructions = method.implementation?.instructions?.toList().orEmpty()
+                fun call(instruction: Instruction) = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                val asked = instructions.indexOfFirst { instruction ->
+                    call(instruction)?.let {
+                        it.name == title.name && it.definingClass == title.definingClass && it.parameterTypes.isEmpty()
+                    } == true
+                }
+                if (asked < 0) return -1
+                return instructions.withIndex().firstOrNull { it.index > asked && call(it.value)?.name == "setClickable" }?.index ?: -1
+            }
+            val setUp = TitleCommandFingerprint.classDef.methods.singleOrNull { clickableIndex(it) >= 0 }
+                ?: throw PatchException("Couldn't find where the title is set up")
+            val clickable = clickableIndex(setUp)
+            val view = setUp.getInstruction<FiveRegisterInstruction>(clickable).registerC
+
+            extensionMethod(TITLE_CLASS, "itemText", "Ljava/lang/CharSequence;", listOf("Ljava/lang/Object;")).method.addInstructions(
+                0,
+                """
+                    check-cast p0, ${itemCommand.parameterTypes[0]}
+                    invoke-static { p0 }, $itemText
+                    move-result-object p0
+                    return-object p0
+                """,
+            )
+            setUp.addInstructions(
+                clickable + 1,
+                "invoke-static/range { v$view .. v$view }, $TITLE_CLASS->onTitle(Landroid/widget/TextView;)V",
+            )
+        }
+
         markExtensionIncluded(EXTENSION_CLASS)
     }
 }
+
+/** Whether this is a time bar's method that sets its paints' colors, among them a gradient. */
+private fun setsBarColors(method: Method) = method.returnType == "V" && method.parameterTypes.isEmpty() &&
+    method.implementation?.instructions?.let { code -> code.any(::isSetShader) && code.count(::isSetColor) >= 4 } == true
 
 /**
  * The seek bar's thickness in 9.35.54, where the time bar builds its own animator, for the style it

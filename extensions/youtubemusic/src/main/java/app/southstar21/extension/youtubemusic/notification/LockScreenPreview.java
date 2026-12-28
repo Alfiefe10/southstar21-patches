@@ -48,7 +48,7 @@ public final class LockScreenPreview extends View implements LockScreenArt.Liste
 
     private Bitmap picture;
     private String shownKey;
-    private int generation;
+    private volatile int generation;
     private WallpaperEffect effect;
     private int effectKind = -1;
     private boolean looping;
@@ -144,6 +144,8 @@ public final class LockScreenPreview extends View implements LockScreenArt.Liste
         int load = ++generation;
         Context app = getContext().getApplicationContext();
         LockScreenArt.worker().post(() -> {
+            // Overtaken while it waited (a slider moving).
+            if (load != generation) return;
             Bitmap bitmap = null;
             try {
                 bitmap = LockScreenArt.render(app, target, w, h);

@@ -86,6 +86,11 @@ final class LensPainter {
     private RuntimeShader dropShader;
     private boolean dropShaderFailed;
 
+    /** The drop's shader with no drop in it (see {@link WarmUp}). */
+    static RuntimeShader empty() {
+        return new RuntimeShader(DROP_SHADER);
+    }
+
     LensPainter(LiquidGlassLens owner) {
         this.owner = owner;
         this.density = owner.density;

@@ -7,16 +7,15 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.os.SystemClock;
 import android.util.Log;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -28,25 +27,65 @@ import java.util.WeakHashMap;
  * a transparent hole anyway. But drawing its RenderNode into our recordings as well makes the
  * renderer see it at several positions per frame and move the surface twice every frame, two
  * more SurfaceFlinger transactions each time. Those moves come from the renderer's own threads,
- * and on some phones one landed on a surface that was already gone and closed the app. So a
+ * two of them writing into the view's one transaction at once, which closed the app on some
+ * phones. So a
  * subtree holding a visible SurfaceView is drawn by hand, group by group, leaving the
  * SurfaceView out. Every other subtree is drawn with {@link View#draw}, which reuses its
  * display lists.
  */
 public final class Siblings {
     private static final String TAG = "LiquidGlass";
-    private static final long SCAN_MS = 500;
 
-    /** What the last scan of a window found. */
-    private static final class Scan {
-        final List<WeakReference<SurfaceView>> surfaces = new ArrayList<>();
-        /** The SurfaceViews and the views above them. */
-        final Set<View> holders = Collections.newSetFromMap(new WeakHashMap<>());
-        long at;
+    private static final SurfaceFinder.Tree<View> VIEWS = new SurfaceFinder.Tree<View>() {
+        @Override
+        public boolean isSurface(View view) {
+            return view instanceof SurfaceView;
+        }
+
+        @Override
+        public int childCount(View view) {
+            return view instanceof ViewGroup ? ((ViewGroup) view).getChildCount() : 0;
+        }
+
+        @Override
+        public View childAt(View view, int index) {
+            return ((ViewGroup) view).getChildAt(index);
+        }
+
+        @Override
+        public View parent(View view) {
+            return view.getParent() instanceof View ? (View) view.getParent() : null;
+        }
+
+        @Override
+        public boolean isVisible(View view) {
+            return view.getVisibility() == View.VISIBLE;
+        }
+    };
+
+    /** A window's surfaces, and the listener that tells of its layouts. */
+    private static final class Window implements ViewTreeObserver.OnGlobalLayoutListener {
+        final SurfaceFinder<View> surfaces = new SurfaceFinder<>(VIEWS);
+        private WeakReference<ViewTreeObserver> observer;
+
+        @Override
+        public void onGlobalLayout() {
+            surfaces.laidOut();
+        }
+
+        /** Listens to {@code root}'s layouts: it gets another observer as it comes into a window or leaves it. */
+        void listen(View root) {
+            ViewTreeObserver now = root.getViewTreeObserver();
+            if (observer != null && observer.get() == now && root.isAttachedToWindow()) return;
+            now.removeOnGlobalLayoutListener(this);
+            now.addOnGlobalLayoutListener(this);
+            observer = new WeakReference<>(now);
+            surfaces.laidOut();
+        }
     }
 
     /** By the window's root view: a dialog's glass and the page's are drawn in the same frames. */
-    private static final Map<View, Scan> scans = new WeakHashMap<>();
+    private static final Map<View, Window> windows = new WeakHashMap<>();
     private static final Paint CLEAR = new Paint();
     private static boolean failureLogged;
 
@@ -74,25 +113,28 @@ public final class Siblings {
         canvas.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
         try {
             if (child instanceof ViewGroup && holdsSurface(child)) {
-                drawContents(canvas, (ViewGroup) child, holes);
+                View root = child.getRootView();
+                Set<View> holders = Collections.newSetFromMap(new IdentityHashMap<>());
+                window(root).surfaces.holders(root, holders);
+                drawContents(canvas, (ViewGroup) child, holes, holders);
                 canvas.restoreToCount(save);
                 return;
             }
         } catch (RuntimeException e) {
             if (!failureLogged) {
                 failureLogged = true;
-                Log.w(TAG, "Drawing around a video surface failed, drawing it whole", e);
+                Log.w(TAG, "Drawing around a video surface failed, leaving its page out", e);
             }
+            // Never drawn whole: the video's view would be in it.
             canvas.restoreToCount(save);
-            save = canvas.save();
-            canvas.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
+            return;
         }
         child.draw(canvas);
         canvas.restoreToCount(save);
     }
 
     /** What {@code group} draws itself, as {@link View#draw} does, but with its SurfaceViews left out. */
-    private static void drawContents(Canvas canvas, ViewGroup group, boolean holes) {
+    private static void drawContents(Canvas canvas, ViewGroup group, boolean holes, Set<View> holders) {
         Drawable background = group.getBackground();
         if (background != null) background.draw(canvas);
 
@@ -108,7 +150,7 @@ public final class Siblings {
         }
         // In index order: the drawing order hook is protected.
         for (int i = 0; i < group.getChildCount(); i++) {
-            drawChild(canvas, group.getChildAt(i), holes);
+            drawChild(canvas, group.getChildAt(i), holes, holders);
         }
         canvas.restoreToCount(save);
 
@@ -117,7 +159,7 @@ public final class Siblings {
     }
 
     /** One child of a group being drawn by hand, in the group's content coordinates. */
-    private static void drawChild(Canvas canvas, View child, boolean holes) {
+    private static void drawChild(Canvas canvas, View child, boolean holes, Set<View> holders) {
         if (child.getVisibility() != View.VISIBLE || child instanceof SurfaceView && !holes) return;
         float alpha = child.getAlpha();
         if (alpha == 0f) return;
@@ -133,8 +175,8 @@ public final class Siblings {
         }
         if (child instanceof SurfaceView) {
             canvas.drawRect(0, 0, child.getWidth(), child.getHeight(), CLEAR);
-        } else if (child instanceof ViewGroup && holdsSurface(child)) {
-            drawContents(canvas, (ViewGroup) child, holes);
+        } else if (child instanceof ViewGroup && holders.contains(child)) {
+            drawContents(canvas, (ViewGroup) child, holes, holders);
         } else {
             // Drawing a view leaves its own scroll to whoever draws it.
             canvas.translate(-child.getScrollX(), -child.getScrollY());
@@ -143,48 +185,26 @@ public final class Siblings {
         canvas.restoreToCount(save);
     }
 
-    /** Whether a visible SurfaceView is somewhere in {@code view}'s subtree, from a scan at most {@link #SCAN_MS} old. */
+    /** Whether a visible SurfaceView is somewhere in {@code view}'s subtree. */
     public static boolean holdsSurface(View view) {
         View root = view.getRootView();
-        Scan scan = scans.get(root);
-        if (scan == null) scans.put(root, scan = new Scan());
-        long now = SystemClock.uptimeMillis();
-        boolean stale = scan.at == 0 || now - scan.at > SCAN_MS;
-        if (!stale) {
-            for (WeakReference<SurfaceView> ref : scan.surfaces) {
-                SurfaceView surface = ref.get();
-                if (surface == null || !surface.isAttachedToWindow()) {
-                    stale = true;
-                    break;
-                }
-            }
-        }
-        if (stale) {
-            scan.at = now;
-            scan.surfaces.clear();
-            scan.holders.clear();
-            collect(root, new ArrayList<>(), scan);
-        }
-        return scan.holders.contains(view);
+        return window(root).surfaces.holds(root, view);
     }
 
-    /** Fills {@code scan} from {@code view} down; returns whether a SurfaceView is in it. */
-    private static boolean collect(View view, List<View> path, Scan scan) {
-        if (view.getVisibility() != View.VISIBLE) return false;
-        if (view instanceof SurfaceView) {
-            scan.surfaces.add(new WeakReference<>((SurfaceView) view));
-            scan.holders.add(view);
-            scan.holders.addAll(path);
-            return true;
-        }
-        if (!(view instanceof ViewGroup)) return false;
-        ViewGroup group = (ViewGroup) view;
-        path.add(view);
-        boolean found = false;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            found |= collect(group.getChildAt(i), path, scan);
-        }
-        path.remove(path.size() - 1);
-        return found;
+    /**
+     * How often the visible SurfaceViews in {@code view}'s window changed. A recording holds the
+     * page's views themselves, so a video that starts anywhere on it ends up in recordings made
+     * before: they have to be made again when this changes, whatever they show.
+     */
+    public static int surfaceChanges(View view) {
+        View root = view.getRootView();
+        return window(root).surfaces.changes(root);
+    }
+
+    private static Window window(View root) {
+        Window window = windows.get(root);
+        if (window == null) windows.put(root, window = new Window());
+        window.listen(root);
+        return window;
     }
 }

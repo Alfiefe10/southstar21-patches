@@ -35,9 +35,8 @@ public final class Compatibility {
 
     /** The Instagram release these patches target, from the patches' one place for it: "460". */
     private static final String PATCHED_RELEASE = BuildConfig.INSTAGRAM_VERSION.split("\\.")[0];
-    /** The Instagram build Piko 3.12.0 was tested on, and the release it supports. */
-    private static final String PIKO_TESTED_ON = "456.1";
-    private static final String PIKO_RELEASE = PIKO_TESTED_ON.split("\\.")[0];
+    /** The Instagram release Piko 3.13.0 supports. */
+    private static final String PIKO_RELEASE = "458";
 
     private static boolean checkedThisRun;
 
@@ -46,9 +45,9 @@ public final class Compatibility {
 
     /** The other patch sets people combine with these. */
     public enum Source {
-        HUSHGRAM("HushGram", "Tested with HushGram 0.0.26 on Instagram %s.", PATCHED_RELEASE,
+        HUSHGRAM("HushGram", "Tested with HushGram 0.0.27 on Instagram %s.", PATCHED_RELEASE,
                 "Its settings open from the top of Instagram's Settings and activity."),
-        PIKO("Piko", "Tested with Piko 3.12.0 on Instagram %s.", PIKO_TESTED_ON,
+        PIKO("Piko", "Tested with Piko 3.13.0 on Instagram %s.", PATCHED_RELEASE,
                 "Its settings open from Instagram's Settings and activity.");
 
         public final String title;
@@ -171,7 +170,6 @@ public final class Compatibility {
         }
     }
 
-    private static final String GLASS_TAB_BAR = "glass_tab_bar";
     private static final String NAVIGATION_BAR = "Navigation bar";
 
     /** Every known clash, in the order the menu lists them. */
@@ -179,52 +177,42 @@ public final class Compatibility {
         Source h = Source.HUSHGRAM;
         BooleanSupplier bar = LiquidGlassNavBarPatch::barActive;
         return Arrays.asList(
-                new Clash(h, GLASS_TAB_BAR, "hushgram_glass_tab_bar",
-                        "Glass tab bar", "Liquid glass", NAVIGATION_BAR,
-                        "Both restyle the same tab bar. Ours takes its place, so HushGram's glass bar never "
-                                + "shows and its look and size settings do nothing.",
-                        "Can't be shared, so keep the one you want to see. With HushGram before 0.0.26 the "
-                                + "bar could disappear; then a badge at the bottom of the screen leads here, "
-                                + "since the way to this menu goes with the bar.",
-                        true,
-                        () -> HushGram.inBuild("glassTabBar") && HushGram.bool("hushgram_glass_tab_bar", false),
-                        bar),
-                new Clash(h, "slide_tabs", "hushgram_glass_tab_bar_slide",
-                        "Slide across the tabs", "Tab bar", NAVIGATION_BAR,
-                        "Dragging along the bar moves HushGram's highlight, and the glass selection stays put.",
-                        "Nothing to share: it belongs to HushGram's glass tab bar. Turn it off here.",
-                        true,
-                        () -> HushGram.inBuild("glassTabBar")
-                                && HushGram.bool("hushgram_glass_tab_bar_slide", false),
-                        bar),
-                new Clash(h, "hide_on_scroll", "hushgram_glass_tab_bar_hide_on_scroll",
-                        "Hide the tab bar as you scroll", "Tab bar", NAVIGATION_BAR,
-                        "The bar doesn't slide all the way off: a strip of it and the blur under it stay at "
-                                + "the bottom of the screen.",
-                        "Our bar has Shrink while scrolling for this. Turn HushGram's off here.",
-                        true,
-                        () -> HushGram.inBuild("glassTabBar")
-                                && HushGram.bool("hushgram_glass_tab_bar_hide_on_scroll", false),
-                        bar),
                 new Clash(h, "hide_on_reels", "hushgram_glass_tab_bar_reels_hide",
                         "Hide the tab bar on Reels", "Tab bar", NAVIGATION_BAR,
-                        "On Reels the bar doesn't slide all the way off: a strip of it stays at the bottom of "
-                                + "the screen.",
-                        "Reels glass keeps working while the bar is slid off. The strip left behind "
-                                + "can't be fixed from our side.",
+                        "While the bar is hidden, a reel's caption and buttons drop to the very bottom of the "
+                                + "screen, under the gesture bar.",
+                        "HushGram moves them there, so it can't be fixed from our side.",
                         true,
                         () -> HushGram.inBuild("glassTabBar")
                                 && !"NEVER".equals(HushGram.string("hushgram_glass_tab_bar_reels_hide", "NEVER")),
                         bar),
-                new Clash(h, "blur_reel_bars", "hushgram_blur_reel_bars",
-                        "Blur the bars around a reel", "Liquid glass", "Glass settings > Reels glass",
-                        "On Reels the bar turns white and its icons disappear.",
-                        "With Reels glass on, ours blurs that part of the reel and keeps the bar right, "
-                                + "so it only clashes with Reels glass off. Keeping HushGram's turns Blur "
-                                + "under Reels on.",
-                        false,
-                        () -> HushGram.inBuild("reelBlurBars") && HushGram.bool("hushgram_blur_reel_bars", false),
-                        () -> LiquidGlassNavBarPatch.barActive() && !LiquidGlassNavBarPatch.reelsBlurActive()),
+                new Clash(h, "reels_behind", "hushgram_glass_tab_bar_reels_behind",
+                        "Run Reels behind the tab bar", "Liquid glass", NAVIGATION_BAR,
+                        "Both lift a reel's caption and buttons above the bar, so they end up twice as high.",
+                        "Our bar already has reels run behind it. Turn HushGram's off here.",
+                        true,
+                        () -> HushGram.inBuild("glassTabBar")
+                                && HushGram.bool("hushgram_glass_tab_bar_reels_behind", false)
+                                && "INSTAGRAM".equals(HushGram.string("hushgram_tab_bar_layout", "INSTAGRAM")),
+                        bar),
+                new Clash(h, "classic_layout", "hushgram_tab_bar_layout",
+                        "Tab bar layout: Classic", "Tab bar", LiquidGlassNavBarPatch.solidFullScreen()
+                        ? "Navigation bar > Full screen Reels" : "Glass settings > Reels glass",
+                        "Reels stop above the bar, with a black band behind it.",
+                        "HushGram keeps reels above the bar with this layout. Turning it off goes back to "
+                                + "Instagram's own layout.",
+                        true,
+                        () -> HushGram.inBuild("tabBarLayout")
+                                && "CLASSIC".equals(HushGram.string("hushgram_tab_bar_layout", "INSTAGRAM")),
+                        () -> LiquidGlassNavBarPatch.reelsBlurActive() || LiquidGlassNavBarPatch.solidFullScreen()),
+                new Clash(h, "reel_space", "hushgram_reel_tab_bar_gap",
+                        "Space above the tab bar", "Reels", LiquidGlassNavBarPatch.solidFullScreen()
+                        ? "Navigation bar > Full screen Reels" : "Glass settings > Reels glass",
+                        "Reels end short of the bottom of the screen, with a black strip under them.",
+                        "Our bar already keeps the caption above it. Turn HushGram's off here.",
+                        true,
+                        () -> HushGram.inBuild("glassTabBar") && HushGram.integer("hushgram_reel_tab_bar_gap", 0) > 0,
+                        () -> LiquidGlassNavBarPatch.reelsBlurActive() || LiquidGlassNavBarPatch.solidFullScreen()),
                 new Clash(h, "fit_reel", "hushgram_fit_reel_screen",
                         "Show the whole reel", "Reels", LiquidGlassNavBarPatch.solidFullScreen()
                         ? "Navigation bar > Full screen Reels" : "Glass settings > Reels glass",
@@ -276,14 +264,11 @@ public final class Compatibility {
                                 + "can't see through. Blur videos needs them drawn with the rest of the app.",
                         "While Blur videos is on, the video player follows it, so HushGram's setting does "
                                 + "nothing there. Turn Blur videos off to use HushGram's."),
-                new Note(h, "Space above the tab bar", "Glass settings > Reels glass",
-                        "HushGram moves a reel and its caption up from the tab bar.",
-                        "With Reels glass on, reels run on behind our bar and their caption sits just "
-                                + "above it, so HushGram's space does nothing. Turn Reels glass off to use it."),
                 new Note(p, "Instagram version", "All patches",
-                        "Piko supports Instagram %1$s, these patches %2$s. On %2$s Piko's Add settings fails, "
-                                + "even without these patches, and every Piko patch with it.",
-                        "On %1$s both patch together, in either order, and nothing clashes."),
+                        "Piko supports Instagram %1$s, these patches %2$s. On %2$s only two of Piko's patches "
+                                + "apply, Clone and Disable Play Store updates, even without these patches.",
+                        "No Instagram version works with both right now. The settings listed here matter once "
+                                + "Piko supports %2$s."),
                 new Note(p, "Custom emoji font", NAVIGATION_BAR,
                         "Piko's font patch refused to patch next to the Navigation bar's preview.",
                         "Fixed: the preview leaves alone what Piko counts. Both patch in either order.")
@@ -297,12 +282,12 @@ public final class Compatibility {
         return list;
     }
 
-    /** The notes about {@code source}. */
     /** A note's text in the menu's language, with the Instagram versions filled in. */
     public static String noteText(String text) {
         return Tr.f(text, PIKO_RELEASE, PATCHED_RELEASE);
     }
 
+    /** The notes about {@code source}. */
     public static List<Note> notes(Source source) {
         List<Note> list = new ArrayList<>();
         for (Note note : notes()) if (note.source == source) list.add(note);
@@ -314,28 +299,11 @@ public final class Compatibility {
         return clash.source.installed() && !clash.source.paused() && clash.active();
     }
 
-    /** Whether HushGram's Glass tab bar is on next to the navigation bar, which hides the tab bar. */
-    static boolean glassTabBarClash() {
-        if (!HushGram.installed() || HushGram.paused()) return false;
-        for (Clash clash : all()) if (clash.id.equals(GLASS_TAB_BAR)) return clash.active();
-        return false;
-    }
-
-    /** Whether HushGram's Glass tab bar itself is on, whether or not ours is. */
-    static boolean glassTabBarOn() {
-        if (!HushGram.installed() || HushGram.paused()) return false;
-        for (Clash clash : all()) if (clash.id.equals(GLASS_TAB_BAR)) return clash.theirsOn();
-        return false;
-    }
-
     /**
-     * Called whenever Instagram's main screen gets focus: keeps the Glass tab bar badge up to date,
-     * and starts watching the other sets' settings for a clash being turned on.
+     * Called whenever Instagram's main screen gets focus: starts watching the other sets' settings for a clash being turned on.
      */
     public static void onFocus(Activity activity) {
-        boolean hush = HushGram.installed();
-        if (!hush && !Piko.installed()) return;
-        if (hush) ClashBadge.update(activity);
+        if (!HushGram.installed() && !Piko.installed()) return;
         ClashWarning.watch(activity);
     }
 
@@ -442,9 +410,7 @@ public final class Compatibility {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                // Glass tab bar has its own badge, which stays up until it's fixed.
-                List<Clash> active = new ArrayList<>();
-                for (Clash clash : active()) if (!clash.id.equals(GLASS_TAB_BAR)) active.add(clash);
+                List<Clash> active = active();
                 List<Yields.Yield> yields = Yields.active();
                 Set<String> now = new HashSet<>();
                 Set<Source> sources = new HashSet<>();

@@ -251,12 +251,12 @@ final class MenuRows {
 
     /**
      * The options of a choice of colors, side by side in equal columns: a swatch with its name
-     * under it, as the colors can be close (several near black). Each swatch's color is worked
+     * under it (see {@link SwatchRow}), as the colors can be close (several near black). Each swatch's color is worked
      * out again after every change on the page, so one drawn from other settings follows them.
      */
     private View swatches(ChoiceSetting setting, int indent, TextView chosenName) {
         Fluid.Palette p = pal();
-        LinearLayout options = new LinearLayout(activity);
+        SwatchRow options = new SwatchRow(activity, dp(46));
         options.setPaddingRelative(dp(12 + indent), dp(4), dp(12), 0);
         List<View> chips = new ArrayList<>();
         List<TextView> names = new ArrayList<>();
@@ -272,8 +272,7 @@ final class MenuRows {
             column.addView(swatch, new LinearLayout.LayoutParams(dp(46), dp(46)));
             TextView name = Fluid.text(activity, setting.labels[i], 12, p.sub, Fluid.MEDIUM);
             name.setGravity(Gravity.CENTER);
-            name.setMaxLines(2);
-            name.setPadding(dp(2), dp(6), dp(2), 0);
+            name.setPadding(dp(1), dp(6), dp(1), 0);
             column.addView(name, SettingsMenu.matchWrap());
             column.setContentDescription(Tr.t(setting.labels[i]));
             column.setClickable(true);
@@ -292,7 +291,7 @@ final class MenuRows {
             SettingsMenu.dipOnPress(column, swatch, SettingsMenu.PRESS_ICON);
             chips.add(swatch);
             names.add(name);
-            options.addView(column, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            options.add(column, name);
         }
         markSwatches(chips, names, setting.get());
         // A color drawn from other settings (a custom one) follows them, even while they slide.

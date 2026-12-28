@@ -7,7 +7,7 @@ Thanks for helping out. Bug reports, ideas and code are all welcome. Following t
 - **Search first.** Check [open and closed issues](https://github.com/southstar21dev/southstar21-patches/issues?q=is%3Aissue). Duplicates get closed.
 - **One thing per issue.** One bug, or one idea. Lists of ideas get closed; open one issue for each.
 - **Use a supported version.** Only the app versions listed under [Patches](README.md#patches) in the README are supported. Update before reporting.
-- **Only Instagram and YouTube Music.** Requests for other apps are closed.
+- **Only Instagram, YouTube Music, Reddit, X, YouTube and Pinterest.** Requests for other apps are closed.
 
 ## Reporting a bug
 
@@ -49,7 +49,7 @@ The Morphe Gradle plugin needs a GitHub token with `read:packages`, see the [Mor
 
 - Branch off `dev` and open your pull request against `dev`, never `main`.
 - Use [conventional commits](https://www.conventionalcommits.org): `feat`, `fix`, `perf`, `bump`, `build`, `chore`, `ci`, `docs`, `refactor`, `revert`, `style` or `test`. `feat` makes a minor release; `fix`, `perf` and `bump` (a new supported app version) make a patch release; the rest are left out of the changelog.
-- A released type has to name its app in the scope, as `fix(Instagram - Mascot): ...`, `fix(Instagram): ...` or `feat(YouTube Music - Player tweaks): ...`, because Morphe Manager only tells people about an update when the changelog names their app. Enable the commit-msg hook once per clone with `git config core.hooksPath .githooks`: it checks the type and the scope against the files you changed (a change in `extensions/shared` counts for both apps). `commits.yml` checks the same on a pull request, and its title too.
+- A released type has to name its app in the scope, as `fix(Instagram - Mascot): ...`, `fix(Instagram): ...` or `feat(YouTube Music - Player tweaks): ...`, because Morphe Manager only tells people about an update when the changelog names their app. Enable the commit-msg hook once per clone with `git config core.hooksPath .githooks`: it checks the type and the scope against the files you changed (a change in `extensions/shared` counts for every app). `commits.yml` checks the same on a pull request, and its title too.
 - `main` releases on every push. `dev` only releases when the Release workflow is started by hand (workflow dispatch), as a pre-release.
 - Run [ktlint](https://github.com/pinterest/ktlint) before pushing: `ktlint`.
 - Run the tests before pushing: `./gradlew :buildSrc:test test` (JUnit, with the same token as the build and the Android SDK) and `node --test .github/scripts/*.test.mjs` (the release scripts, nothing to install). Tests for extension code go in `extensions/<app>/src/test/java/` and run on the JVM against Android's stubs, so keep them to plain logic.
@@ -76,7 +76,7 @@ extensions/<app>/        Java code injected into the app, one Gradle module per 
 <details>
 <summary>Adding a patch</summary>
 
-1. **New app?** Create `extensions/<app>/` (copy `extensions/instagram/build.gradle.kts` and change the name and namespace), plus `patches/.../<app>/shared/Constants.kt` with its `Compatibility` and `misc/extension/SharedExtensionPatch.kt`. Add the app's folder to `.github/scripts/apps.json` and its package to `APPS` in `.github/workflows/verify.yml`.
+1. **New app?** Create `extensions/<app>/` (copy `extensions/instagram/build.gradle.kts` and change the name and namespace), plus `patches/.../<app>/shared/Constants.kt` with its `Compatibility` and `misc/extension/SharedExtensionPatch.kt`. Add the app's folder to `.github/scripts/apps.json` and its package to `APPS` in `.github/workflows/verify.yml`, which then needs the app in the test-apks repository and a list in `.github/hooks/` (see *Supporting a new app version*). Reddit, X, YouTube and Pinterest share the floating bar and the settings menu from `extensions/shared/src/bar` and `extensions/shared/src/menu`.
 2. Add the patch under `patches/.../<app>/layout/<patch>/` or `misc/<patch>/`, with `compatibleWith(...)` and, if it runs extension code, `dependsOn(sharedExtensionPatch)`.
 3. Put its extension code in `extensions/<app>/src/main/java/app/southstar21/extension/<app>/<patch>/`.
 4. Keep the extension class's descriptor in a `const val` (`private const val EXTENSION_CLASS = "Lapp/southstar21/extension/<app>/<patch>/<Class>;"`) and write each smali reference to it as one string, like `"invoke-static { v0 }, $EXTENSION_CLASS->hook(Landroid/view/View;)V"`. `checkExtensionReferences` (part of `buildAndroid`) reads those strings from the compiled patches and checks every class, method and field against the extension's dex, so a renamed Java method fails the build instead of the app. A reference built at patch time from pieces it can't see whole isn't checked.

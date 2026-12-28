@@ -99,7 +99,7 @@ public final class AlbumArtWallpaper extends WallpaperService {
         private ValueAnimator fadeAnimator, greyAnimator;
         private WallpaperColors colors;
         /** Counts loads, so a slow one that's been overtaken is dropped. */
-        private int generation;
+        private volatile int generation;
 
         private WallpaperEffect effect;
         private int effectKind = WallpaperEffect.OFF;
@@ -255,6 +255,7 @@ public final class AlbumArtWallpaper extends WallpaperService {
                 return;
             }
             LockScreenArt.worker().post(() -> {
+                if (load != generation) return;
                 Loaded loaded = load(target, w, h);
                 main.post(() -> {
                     if (load != generation || w != width || h != height) {

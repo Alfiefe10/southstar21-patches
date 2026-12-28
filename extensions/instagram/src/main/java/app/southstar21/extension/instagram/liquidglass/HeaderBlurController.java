@@ -22,6 +22,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import app.southstar21.extension.instagram.compat.Yields;
 import app.southstar21.extension.shared.liquidglass.BackdropSampler;
 import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
@@ -551,7 +552,7 @@ final class HeaderBlurController {
             h.dividerAlpha = h.divider.getAlpha();
             h.divider.setAlpha(0f);
         }
-        if (glassButtons) enforceButtons(h, dark);
+        if (glassButtons && !buttonsYield(h)) enforceButtons(h, dark);
 
         int inset = statusBarInset(h.page);
         // A story (or any full screen view) hides the status bar for a while: keep the list's shift
@@ -628,6 +629,11 @@ final class HeaderBlurController {
     /** See {@link #onPreDraw(boolean, boolean)}. */
     private boolean live = true;
 
+    /** Whether HushGram puts its own discs behind this header's buttons: only Home's (see {@link Yields}). */
+    private boolean buttonsYield(Header h) {
+        return h.header.getId() == headerIds[0] && Yields.yields(Yields.Part.HOME_BUTTONS);
+    }
+
     /**
      * iOS 26 puts each header icon on a glass circle. Instagram may swap a button's background
      * (its ripple) or rebuild the buttons, so they're checked every frame and looked up again now
@@ -653,24 +659,32 @@ final class HeaderBlurController {
         h.page.getLocationInWindow(location);
         float pageLeft = location[0];
         float leftEdge = Float.MAX_VALUE, rightEdge = -Float.MAX_VALUE;
-        for (View button : h.buttons) {
-            float c = restingCenterX(button) - pageLeft;
+        for (int i = 0; i < h.buttons.size(); i++) {
+            float c = restingCenterX(h.buttons.get(i), h.glass.get(i)) - pageLeft;
             if (c < width / 2f) leftEdge = Math.min(leftEdge, c - diameter / 2f);
             else rightEdge = Math.max(rightEdge, c + diameter / 2f);
         }
         float leftShift = leftEdge == Float.MAX_VALUE ? 0 : Math.max(0, margin - leftEdge);
         float rightShift = rightEdge == -Float.MAX_VALUE ? 0 : Math.min(0, width - margin - rightEdge);
-        for (View button : h.buttons) {
-            float shift = restingCenterX(button) - pageLeft < width / 2f ? leftShift : rightShift;
+        for (int i = 0; i < h.buttons.size(); i++) {
+            View button = h.buttons.get(i);
+            GlassButtonDrawable glass = h.glass.get(i);
+            float shift = restingCenterX(button, glass) - pageLeft < width / 2f ? leftShift : rightShift;
             // Within a pixel is where it is: the window position the shift is measured from is in
             // whole pixels, so the shift came out half a pixel apart every other frame, and
             // following it moved the button (and redrew the window) on every frame.
-            if (Math.abs(button.getTranslationX() - shift) >= 1f) button.setTranslationX(shift);
+            float pull = glass.pull();
+            if (pull != glass.appliedPull || Math.abs(button.getTranslationX() - pull - shift) >= 1f) {
+                glass.appliedPull = pull;
+                button.setTranslationX(shift + pull);
+            }
         }
         float reveal = updateReveal(h, now);
         // Before setPlacement, so a proxied circle samples where the overlay draws it.
         applyScrollHide(h);
         boolean live = reveal > 0.01f;
+        // Jelly mode's circles still shrink for a moment after the page is back at its top.
+        for (int i = 0; i < h.glass.size(); i++) live |= h.glass.get(i).shown() > 0.01f;
         if (live) {
             // Nothing is recorded for the glass while it is hidden.
             int bg = colorBehind(h.page, dark);
@@ -799,6 +813,7 @@ final class HeaderBlurController {
         glass.released(button);
         if (button.getBackground() == glass) putBackBackground(button);
         if (button.getTranslationX() != 0f) button.setTranslationX(0f);
+        glass.appliedPull = 0f;
         if (glass.appliedScale != 1f) {
             glass.appliedScale = 1f;
             button.setScaleX(1f);
@@ -831,8 +846,10 @@ final class HeaderBlurController {
     }
 
     /** Where the button's center would be without our nudge. */
-    private float restingCenterX(View v) {
-        return centerX(v) - v.getTranslationX();
+    private float restingCenterX(View v, GlassButtonDrawable glass) {
+        float c = centerX(v) - v.getTranslationX();
+        // A swollen button's corner is further out: without this Jelly mode's drifted sideways.
+        return glass.jelly() ? c + v.getWidth() / 2f * (v.getScaleX() - 1f) : c;
     }
 
     private static java.lang.reflect.Method scrollOffsetMethod;

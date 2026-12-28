@@ -159,7 +159,8 @@ final class LiquidGlassDrawable extends Drawable {
 
     private final RectF pill = new RectF();
     private final RectF fullPill = new RectF();
-    private float minimize;
+    /** How shrunk the bar is, across and down: the same but for a moment in Jelly mode. */
+    private float minimize, minimizeDown;
     private boolean southstar21;
     /** iOS style: 0..1 while the bar is pressed, its glass bending more and over a wider rim. */
     private float liquid;
@@ -403,10 +404,9 @@ final class LiquidGlassDrawable extends Drawable {
             pill.set(capsule.expressive().bounds());
             return pill;
         }
-        if (minimize > 0f) {
-            float s = currentScale();
-            float w = full.width() * s;
-            float h = full.height() * s;
+        if (minimize != 0f || minimizeDown != 0f) {
+            float w = full.width() * scaleX();
+            float h = full.height() * scaleY();
             pill.set(full.centerX() - w / 2f, full.bottom - h, full.centerX() + w / 2f, full.bottom);
         }
         if (swell != 1f) {
@@ -434,14 +434,29 @@ final class LiquidGlassDrawable extends Drawable {
         invalidateSelf();
     }
 
+    /** The size of what's on the bar, over its full size. */
     float currentScale() {
+        return minimize == minimizeDown ? scaleX() : (scaleX() + scaleY()) / 2f;
+    }
+
+    float scaleX() {
         return 1f - (1f - style.shrunkScale) * minimize;
+    }
+
+    float scaleY() {
+        return 1f - (1f - style.shrunkScale) * minimizeDown;
     }
 
     /** {@code progress} 0 = full bar, 1 = shrunk while scrolling. */
     void setMinimize(float progress) {
-        if (minimize == progress) return;
-        minimize = progress;
+        setMinimize(progress, progress);
+    }
+
+    /** The same with a width and a height of its own. */
+    void setMinimize(float across, float down) {
+        if (minimize == across && minimizeDown == down) return;
+        minimize = across;
+        minimizeDown = down;
         invalidateSelf();
     }
 
