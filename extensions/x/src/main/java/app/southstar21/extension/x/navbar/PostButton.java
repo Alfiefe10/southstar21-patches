@@ -213,6 +213,15 @@ public final class PostButton {
         if (free() != px) Bridge.writeState(free, px);
     }
 
+    /**
+     * What to leave free for a button whose center is {@code center} px from the page's end: to halfway between
+     * the bar and the button. Never less than nothing, which X takes for an error: a button on its way in or out
+     * may be past the page's end.
+     */
+    static int room(int center, float width, float density) {
+        return Math.max(0, Math.round(center + width / 2f + HALF_GAP_DP * density));
+    }
+
     /** Follows the button in the bar, for the one of X's under it. */
     static final class Follower {
         private final int[] inWindow = new int[2];
@@ -242,6 +251,11 @@ public final class PostButton {
                 return;
             }
             View host = place.host;
+            if (host.getWidth() == 0) {
+                // A page X has just made: its bar isn't laid out yet, and nothing can be measured by it.
+                if (spot() == null) write(SOON);
+                return;
+            }
             // The host stands where the page does, whatever is left free beside it at the moment.
             button.offset(0f, host.getY());
             place.getLocationInWindow(inWindow);
@@ -254,9 +268,7 @@ public final class PostButton {
                 write(now);
                 settled = true;
             }
-            // To halfway between the bar and the button.
-            if (settled) room = Math.round(now.center + button.width() / 2f
-                    + HALF_GAP_DP * Resources.getSystem().getDisplayMetrics().density);
+            if (settled) room = room(now.center, button.width(), Resources.getSystem().getDisplayMetrics().density);
             // On its way out it's most likely to the place it had before: it can be touched from the start.
             makeRoom(room);
             if (settled) return;
