@@ -15,18 +15,22 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.instagram.compat.Yields;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.WeakHashMap;
 
 /**
  * Material 3 Expressive on Instagram's own buttons: tonal shapes behind the ones in the header and
  * the ones beside a reel. Only backgrounds are set, on views that have none, and taken away again
  * when the style changes. It looks for the buttons after a layout or, for the next reel, a scroll,
- * a few times a second at most; a screen that holds still costs nothing.
+ * a few times a second at most; a screen that holds still costs nothing. A reel's play and mute
+ * buttons come without either, so those are looked for before a frame is drawn.
  */
-final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollChangedListener {
+final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollChangedListener,
+        ViewTreeObserver.OnPreDrawListener {
     private static final Health.Feature FEATURE = Health.feature("Navigation bar", "Expressive buttons");
     private static final long EVERY_MS = 150;
     private static final float HEADER_BUTTON_DP = 40, REEL_BUTTON_DP = 40;
@@ -39,6 +43,8 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
     private final int[] headers, containers, buttons;
     private final int pagerId, reelButtonsId;
     private final ArrayList<WeakReference<View>> dressed = new ArrayList<>();
+    private final ReelCenterButtons center;
+    private final View[] centerButtons = new View[ReelCenterButtons.COUNT];
     private WeakReference<View> pager;
     private ExpressiveColors header, reels;
     private long lookedAt;
@@ -52,6 +58,7 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
         watched.put(activity, s);
         s.decor.getViewTreeObserver().addOnGlobalLayoutListener(s);
         s.decor.getViewTreeObserver().addOnScrollChangedListener(s);
+        s.decor.getViewTreeObserver().addOnPreDrawListener(s);
     }
 
     private ExpressiveScreen(Activity activity) {
@@ -64,6 +71,7 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
         buttons = new int[]{id(res, "explore_action_bar_secondary_button_stub"), id(res, "explore_action_bar_right_button_stub")};
         pagerId = id(res, "clips_viewer_view_pager");
         reelButtonsId = id(res, "clips_ufi_component");
+        center = new ReelCenterButtons(res, "com.instagram.android");
     }
 
     private int id(Resources res, String name) {
@@ -81,6 +89,21 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
         // Only the next reel comes in without a layout of the whole window.
         View p = pager == null ? null : pager.get();
         if (p != null && p.isShown()) soon();
+    }
+
+    @Override
+    public boolean onPreDraw() {
+        if (failed || reels == null || !InstagramStyle.expressiveReelCenter()) return true;
+        View p = pager == null ? null : pager.get();
+        if (p == null || !p.isAttachedToWindow() || !p.isShown()) return true;
+        try {
+            center(p);
+        } catch (Throwable t) {
+            failed = true;
+            release();
+            Health.report(FEATURE, t);
+        }
+        return true;
     }
 
     private void soon() {
@@ -103,7 +126,8 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
         try {
             boolean onHeader = InstagramStyle.expressive(InstagramStyle.HEADER);
             boolean onReels = InstagramStyle.expressiveReels();
-            if (!onHeader && !onReels) {
+            boolean onCenter = InstagramStyle.expressiveReelCenter();
+            if (!onHeader && !onReels && !onCenter) {
                 release();
                 return;
             }
@@ -113,10 +137,10 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
                 header = ExpressiveColors.now(a, dark);
                 for (int id : headers) header(id);
             }
-            if (onReels) {
+            if (onReels || onCenter) {
                 // Their icons are white in both themes.
                 reels = ExpressiveColors.now(a, true);
-                reels();
+                reels(onReels, onCenter);
             }
         } catch (Throwable t) {
             failed = true;
@@ -128,6 +152,8 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
     private void header(int id) {
         View h = id == 0 ? null : decor.findViewById(id);
         if (h == null || !h.isShown()) return;
+        // HushGram's discs go behind Home's buttons only.
+        if (id == headers[0] && Yields.yields(Yields.Part.HOME_BUTTONS)) return;
         for (int i = 0; i < containers.length; i++) {
             View c = containers[i] == 0 ? null : h.findViewById(containers[i]);
             if (!(c instanceof ViewGroup)) continue;
@@ -152,8 +178,8 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
         dress(v, new ExpressiveTile(color, size, square ? 14 * density : size / 2f, (square ? 8 : 12) * density, null));
     }
 
-    private void reels() {
-        if (pagerId == 0 || reelButtonsId == 0) return;
+    private void reels(boolean beside, boolean middle) {
+        if (pagerId == 0) return;
         View p = pager == null ? null : pager.get();
         if (p == null || !p.isAttachedToWindow() || !p.isShown()) {
             p = decor.findViewById(pagerId);
@@ -162,14 +188,49 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
         if (!(p instanceof ViewGroup) || !p.isShown()) return;
         View list = ((ViewGroup) p).getChildCount() > 0 ? ((ViewGroup) p).getChildAt(0) : null;
         if (!(list instanceof ViewGroup)) return;
+        if (middle) center(p);
+        else center.undress(null);
         // The reel on screen and the ones kept ready beside it.
         for (int i = 0; i < ((ViewGroup) list).getChildCount(); i++) {
-            View column = ((ViewGroup) list).getChildAt(i).findViewById(reelButtonsId);
+            View column = reelButtonsId == 0 ? null : ((ViewGroup) list).getChildAt(i).findViewById(reelButtonsId);
             if (column == null) continue;
             Drawable now = column.getBackground();
+            if (!beside) {
+                if (now instanceof Discs) column.setBackground(null);
+                continue;
+            }
             if (now instanceof Discs) ((Discs) now).setColors(reels);
             else if (now == null) dress(column, new Discs((ViewGroup) column, reelButtonsId, density, reels));
         }
+    }
+
+    /** The play and mute buttons of the reels on screen, two of them during a swipe. */
+    private void center(View p) {
+        View list = ((ViewGroup) p).getChildCount() > 0 ? ((ViewGroup) p).getChildAt(0) : null;
+        if (!(list instanceof ViewGroup)) return;
+        center.undressReused();
+        for (int i = 0; i < ((ViewGroup) list).getChildCount(); i++) {
+            View page = ((ViewGroup) list).getChildAt(i);
+            if (page.getBottom() <= 0 || page.getTop() >= list.getHeight()) continue;
+            if (!center.find(page, centerButtons)) continue;
+            for (int b = 0; b < centerButtons.length; b++) {
+                View v = centerButtons[b];
+                Drawable tile = v == null ? null : center.dress(v, b, this::centerTile);
+                if (tile != null) ((ExpressiveTile) tile).setColor(centerColor(b));
+            }
+        }
+        Arrays.fill(centerButtons, null);
+    }
+
+    private int centerColor(int which) {
+        return which == ReelCenterButtons.PLAY ? reels.primaryContainer : reels.secondaryContainer;
+    }
+
+    /** Play is a rounded square, mute is round. */
+    private Drawable centerTile(int which, View button) {
+        float side = Math.min(button.getWidth(), button.getHeight());
+        float corner = which == ReelCenterButtons.PLAY ? side * 0.32f : side / 2f;
+        return new ExpressiveTile(centerColor(which), side, corner, side * 0.24f, null);
     }
 
     private void dress(View v, Drawable d) {
@@ -188,6 +249,7 @@ final class ExpressiveScreen implements ViewTreeObserver.OnGlobalLayoutListener,
             }
         }
         dressed.clear();
+        center.undress(null);
     }
 
     /**

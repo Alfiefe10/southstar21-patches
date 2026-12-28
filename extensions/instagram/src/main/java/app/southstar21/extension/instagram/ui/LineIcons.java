@@ -41,7 +41,7 @@ public final class LineIcons {
                 {"conscious_gate_message", "message"},
                 // Disable Reels
                 {"reels_hide_in_feed", "home"}, {"reels_hide_in_explore", "compass"},
-                {"reels_no_scrolling", "scroll"}, {"reels_block_player", "block"},
+                {"reels_no_scrolling", "scroll"}, {"reels_block_player", "block"}, {"reels_quiet_shares", "comment"},
                 // Hide ads
                 {"ads_hide_sponsored", "megaphone"}, {"ads_hide_feed_units", "grid"},
                 {"ads_hide_group_chat", "send"},
@@ -62,7 +62,7 @@ public final class LineIcons {
                 {"liquid_glass_header_buttons", "buttons"}, {"liquid_glass_reels_blur", "reels"},
                 {"liquid_glass_reels_full_screen", "expand"}, {"liquid_glass_reels_clear_glass", "frost"},
                 {"liquid_glass_reels_seek_bar", "video"}, {"liquid_glass_reels_seek_always", "video"},
-                {"liquid_glass_reels_seek_haptics", "vibrate"},
+                {"liquid_glass_reels_seek_haptics", "vibrate"}, {"liquid_glass_reels_play_button", "buttons"},
                 {"liquid_glass_solid", "pill"}, {"liquid_glass_tilt_light", "light"},
                 {"liquid_glass_share_menu", "share"}, {"liquid_glass_comments", "comment"},
                 {"liquid_glass_switch_after_glide", "bolt"}, {"liquid_glass_haptics", "vibrate"},
@@ -89,7 +89,8 @@ public final class LineIcons {
                 {"look_glow_strength", "contrast"}, {"look_glow_spread", "expand"},
                 {"look_glass_owned", "frost"},
                 {"liquid_glass_chats", "message"}, {"liquid_glass_chats_blur", "blur"},
-                {"liquid_glass_frosted_edges", "frost"}, {"glass_look_edge_only", "ring"}, {"glass_look_thin_top_edge", "ring"},
+                {"liquid_glass_jelly", "blur"}, {"liquid_glass_frosted_edges", "frost"},
+                {"glass_look_edge_only", "ring"}, {"glass_look_thin_top_edge", "ring"},
                 // Mascot
                 {"mascot_character", "person"}, {"mascot_hue", "palette"}, {"mascot_wear", "sparkle"},
                 {"mascot_size", "size"}, {"mascot_name", "type"}, {"mascot_home", "home"},

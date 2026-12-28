@@ -28,8 +28,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-import app.southstar21.extension.instagram.community.Community;
-import app.southstar21.extension.instagram.community.CommunityPatch;
+import app.southstar21.extension.shared.community.CommunityPatch;
+import app.southstar21.extension.shared.community.Pages;
 import app.southstar21.extension.shared.settings.BottomSheet;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.Tr;
@@ -210,6 +210,7 @@ final class GarageSheets {
         card.addView(words("Paste a code someone shared. It goes on the stage first, and your bar stays as it is until you tap Apply."));
         EditText field = field(codes.prefix + "…", 16);
         field.setTypeface(Typeface.MONOSPACE);
+        field.setTextDirection(View.TEXT_DIRECTION_LTR);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                 | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         field.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -324,7 +325,7 @@ final class GarageSheets {
             TextView everyone = button("Share to Community", true, () -> {
                 close();
                 // Once this sheet has gone down.
-                garage.handler.postDelayed(() -> Community.shareBuild(garage.activity, name, code), 280);
+                garage.handler.postDelayed(() -> Pages.shareBuild(garage.activity, name, code), 280);
             });
             LinearLayout.LayoutParams lp = below(16);
             lp.height = dp(52);

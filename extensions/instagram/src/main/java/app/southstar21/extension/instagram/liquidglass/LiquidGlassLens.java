@@ -255,6 +255,11 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     /** iOS style: how far the bar follows a drag past its ends, in px; springs back with a wobble. */
     private final Spring rubber = new Spring(380f, 0.55f, 0.3f);
     private float appliedSwell = 1f, appliedLean = 0f;
+    /** Jelly mode: the bar's height goes after its width as it shrinks with a scroll and comes back. */
+    private final BarFold fold = new BarFold();
+    private float appliedHeight = -1f;
+    /** The tabs are moved to keep up with a bar whose width and height differ. */
+    private boolean appliedFold;
     private long lastFrame;
 
     // region Southstar21 style state (after Kyant0/AndroidLiquidGlass's LiquidBottomTabs, Apache-2.0)
@@ -596,6 +601,11 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         }
         float target = dy < 0 && style().shrinkOnScroll ? 1f : 0f;
         if (minimize.target == target) return;
+        if (expressive == ExpressiveLayout.NONE && !style().solid && LiquidGlassNavBarPatch.jelly(getContext())) {
+            fold.start(minimize, target, southstar21 ? 420f / 260f : 1f);
+        } else {
+            fold.turn(minimize, target);
+        }
         minimize.target = target;
         startAnimating();
     }
@@ -624,6 +634,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             startAnimating();
         }
         if (minimize.target == 0f) return;
+        fold.turn(minimize, 0f);
         minimize.target = 0f;
         startAnimating();
     }
@@ -1249,11 +1260,19 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         else if (hide.isAtRest()) hideDrivesShrink = false;
         // Park Shrink's spring so it cannot race the hide spring. On the way out of Hide,
         // keep following hide until it rests, then Shrink's own value (still 0) takes over.
-        if (hides && (minimize.value != 0f || minimize.target != 0f)) minimize.snap(0f);
+        if (hides && (minimize.value != 0f || minimize.target != 0f)) {
+            fold.stop(minimize);
+            minimize.snap(0f);
+        }
         // The Expressive bar places its tabs itself, once the selection is known (see sync).
         if (expressive != ExpressiveLayout.NONE) return;
         float raw = hides || hideDrivesShrink ? hide.value : minimize.value;
         float m = raw < 0f ? 0f : (raw > 1f ? 1f : raw);
+        float mh = m;
+        if (fold.moving() && !hides && !hideDrivesShrink) {
+            m = Math.max(-0.25f, Math.min(1.25f, raw));
+            mh = Math.max(-0.25f, Math.min(1.25f, fold.height.value));
+        }
         float swell = 1f;
         float leanPx = 0f;
         if (southstar21) {
@@ -1277,22 +1296,30 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             // moves, so it neither lags behind the bar nor has to jump to catch up.
             if (leanPx != appliedLean) x.value += leanPx - appliedLean;
         }
-        boolean transformed = swell != 1f || leanPx != 0f || appliedSwell != 1f || appliedLean != 0f;
-        if (m == appliedMinimize && swell == appliedSwell && leanPx == appliedLean && selected == lastSelected) {
+        boolean folds = m != mh;
+        boolean transformed = swell != 1f || leanPx != 0f || appliedSwell != 1f || appliedLean != 0f
+                || folds || appliedFold;
+        if (m == appliedMinimize && mh == appliedHeight && swell == appliedSwell && leanPx == appliedLean
+                && selected == lastSelected) {
             return;
         }
         appliedMinimize = m;
+        appliedHeight = mh;
+        appliedFold = folds;
         appliedSwell = swell;
         appliedLean = leanPx;
 
-        glass.setMinimize(m);
+        glass.setMinimize(m, mh);
         glass.setPaneTransform(swell, leanPx);
         bar.invalidateOutline();
 
         RectF full = glass.getFullPill();
         float scale = glass.currentScale();
         // The swell is around the shrunk pill's center, half its height above the shared pivot.
-        float swellDy = full.height() * scale / 2f * (swell - 1f);
+        // The tabs keep their shape: a bar whose width and height differ moves them to where it is.
+        float swellDy = folds ? full.height() / 2f * (scale * swell - glass.scaleY())
+                : full.height() * scale / 2f * (swell - 1f);
+        float along = folds ? (glass.scaleX() - scale) * swell : 0f;
         for (int i = 0; i < bar.getChildCount(); i++) {
             View child = bar.getChildAt(i);
             // Shared pivot so the tabs keep their spacing relative to the shrinking pill.
@@ -1302,7 +1329,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             child.setScaleY(scale * swell);
             // Only touch the tabs' translation while the southstar21 style moves them.
             if (transformed) {
-                child.setTranslationX(leanPx);
+                child.setTranslationX(leanPx + along * (child.getLeft() + child.getWidth() / 2f - full.centerX()));
                 child.setTranslationY(swellDy);
             }
         }
@@ -1312,6 +1339,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     private void applyStyle(boolean on) {
         if (styleApplied && on == southstar21) return;
         styleApplied = true;
+        fold.stop(minimize);
         southstar21 = on;
         // The drop moves on a stiff, critically damped spring; the iOS one overshoots a little.
         x.tune(on ? 1000f : 420f, on ? 1f : 0.68f);
@@ -1407,7 +1435,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
 
     private boolean isAnimating() {
         return returnAt != 0 || !x.isAtRest() || !press.isAtRest() || !width.isAtRest()
-                || !minimize.isAtRest() || !hide.isAtRest() || !hold.isAtRest()
+                || !minimize.isAtRest() || fold.moving() || !hide.isAtRest() || !hold.isAtRest()
                 || !rubber.isAtRest() || pendingClick != null
                 || expressive != ExpressiveLayout.NONE && !expressiveBar.atRest()
                 || southstar21 && (!dropScaleX.isAtRest() || !dropScaleY.isAtRest() || !squash.isAtRest()
@@ -1436,6 +1464,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         x.step(dt);
         press.step(dt);
         minimize.step(dt);
+        fold.step(dt, minimize);
         stepHide(dt);
         // iOS: the bar's zoom and liquid glass follow the finger, softly and a little springy.
         hold.target = tracking && !southstar21 && expressive == ExpressiveLayout.NONE ? 1f : 0f;

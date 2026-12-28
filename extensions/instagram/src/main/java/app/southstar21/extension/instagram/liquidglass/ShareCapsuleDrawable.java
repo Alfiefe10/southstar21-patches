@@ -108,6 +108,12 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
         invalidateSelf();
     }
 
+    /** Whether a finger is on it, whatever it looks like now. */
+    boolean held() {
+        for (int s : getState()) if (s == android.R.attr.state_pressed) return true;
+        return false;
+    }
+
     @Override
     public boolean isStateful() {
         return true;

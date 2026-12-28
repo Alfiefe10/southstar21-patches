@@ -21,6 +21,8 @@ final class ReelsScene extends Scene {
     }
 
     static View create(Activity activity, Setting focus) {
+        // Nothing on Instagram's screens changes: the explanation says it all.
+        if (focus == DisableReelsPatch.QUIET_SHARES) return null;
         return new ReelsScene(activity, focus);
     }
 

@@ -21,6 +21,7 @@ android {
 
     // The settings kit and glass helpers both apps use (extensions/shared), compiled into each.
     sourceSets["main"].java.srcDir("../shared/src/main/java")
+    sourceSets["test"].java.srcDir("../shared/src/communityTest/java")
 
     buildFeatures {
         buildConfig = true

@@ -200,7 +200,8 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
             try {
                 if (!modal(activity)) return;
                 // The comments and the share menu open in this activity's own sheets.
-                if (LiquidGlassNavBarPatch.EFFECTS.isActive() || LiquidGlassNavBarPatch.barActive()) ShareSheetGlass.watch(activity);
+                if ((LiquidGlassNavBarPatch.EFFECTS.isActive() || LiquidGlassNavBarPatch.barActive())
+                        && !LiquidGlassNavBarPatch.sheetsYield()) ShareSheetGlass.watch(activity);
                 if (LiquidGlassNavBarPatch.barActive()) ExpressiveScreen.watch(activity);
                 if (watched.containsKey(activity) || !on()) return;
                 ModalReels m = new ModalReels(activity);

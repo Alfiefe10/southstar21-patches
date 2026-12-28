@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
+import app.southstar21.extension.shared.liquidglass.Jelly;
 import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.Collections;
 import java.util.Set;
@@ -51,7 +52,7 @@ public final class LiquidGlassNavBarPatch {
             .help("When the selection drop is pressed, its edge splits light into rainbow fringes, strongest at the corners, like real glass. Needs Android 13 or newer.");
     static final BooleanSetting SOUTHSTAR21_STYLE = new BooleanSetting("liquid_glass_southstar21_style",
             "southstar21 style", "Thicker glass, and a press swells the selection into a drop of glass.",
-            false, false)
+            false, LiquidGlassNavBarPatch::southstar21ByDefault)
             .help("Changes how the bar moves and how thick its glass is. A press swells the selection into a drop of clear glass that wobbles and stretches as you drag it, and the bar shrinks back behind it, leans and glows under your finger.");
     static final BooleanSetting GLASS_WHILE_DRAGGING = new BooleanSetting("liquid_glass_glass_while_dragging",
             "Glass while dragging", "The selection turns into clear glass while you press or drag it.", false,
@@ -155,6 +156,12 @@ public final class LiquidGlassNavBarPatch {
                     + "white fill for what has played. While you drag it, the strip thickens and the thumb "
                     + "swells into a small glass lens that magnifies the video under it. Off, Instagram's own "
                     + "seek bar shows.");
+    static final BooleanSetting REELS_GLASS_BUTTONS = new BooleanSetting("liquid_glass_reels_play_button",
+            "Play and mute buttons", "The round buttons in the middle of a reel turn to glass.", false,
+            LiquidGlassNavBarPatch::reelsButtonsByDefault)
+            .help("Tap a reel and Instagram shows a round play button in the middle, with a mute button beside "
+                    + "it. With this on they're round pieces of clear glass with the video behind them. Needs "
+                    + "Android 13 or newer.");
     static final BooleanSetting REELS_SEEK_HAPTICS = new BooleanSetting("liquid_glass_reels_seek_haptics",
             "Seek bar haptics", "Ticks as you drag the seek bar.", false, true)
             .help("A soft tap as you take hold of the glass seek bar, a light tick at each tenth of the reel "
@@ -193,6 +200,10 @@ public final class LiquidGlassNavBarPatch {
     static final BooleanSetting EXPRESSIVE_REELS = new BooleanSetting("expressive_reels_buttons",
             "Reels buttons", "Like, comment and the others beside a reel sit on round, colored shapes.", false, true);
 
+    static final BooleanSetting EXPRESSIVE_REELS_CENTER = new BooleanSetting("expressive_reels_play_button",
+            "Play and mute buttons", "The round buttons in the middle of a reel turn to colored shapes.", false,
+            LiquidGlassNavBarPatch::reelsButtonsByDefault);
+
     static final BooleanSetting SOLID_FULL_SCREEN = new BooleanSetting("solid_reels_full_screen",
             "Full screen Reels", "Reels fill the whole screen, behind the bar and the status bar.", true, false)
             .help("Each reel is zoomed to fill the screen from top to bottom, so the video also shows behind the "
@@ -230,22 +241,42 @@ public final class LiquidGlassNavBarPatch {
      */
     private static boolean solidByDefault() {
         Boolean solid = app.southstar21.extension.instagram.settings.Settings.decideOnce(
-                "liquid_glass_solid_default", () -> {
-                    android.content.Context context =
-                            app.southstar21.extension.instagram.settings.Settings.applicationOrNull();
-                    if (context == null) throw new IllegalStateException("No application yet");
-                    android.content.pm.PackageInfo info =
-                            context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-                    // Never updated since it was installed: a fresh install.
-                    return info.lastUpdateTime - info.firstInstallTime < 1000;
-                });
+                "liquid_glass_solid_default", app.southstar21.extension.instagram.settings.Settings::freshInstall);
         return solid == null || solid;
     }
+
+    /**
+     * The southstar21 style is the default on fresh installs only: whoever had the patches before
+     * keeps the bar they had, whether they ever touched the setting or not. Decided and stored like
+     * {@link #solidByDefault}; off until it can be.
+     */
+    private static boolean southstar21ByDefault() {
+        Boolean fresh = app.southstar21.extension.instagram.settings.Settings.decideOnce(
+                "liquid_glass_southstar21_default", app.southstar21.extension.instagram.settings.Settings::freshInstall);
+        return fresh != null && fresh;
+    }
+
+    /** On for fresh installs only, like {@link #southstar21ByDefault}: everyone else's reels stay as they are. */
+    private static boolean reelsButtonsByDefault() {
+        Boolean fresh = app.southstar21.extension.instagram.settings.Settings.decideOnce(
+                "liquid_glass_reels_buttons_default", app.southstar21.extension.instagram.settings.Settings::freshInstall);
+        return fresh != null && fresh;
+    }
+
     static final BooleanSetting TILT_LIGHT = new BooleanSetting("liquid_glass_tilt_light",
             "Tilt light", "The glass catches the light as you tilt the phone.", false, false)
             .help("Like on iOS 26, a glint of light slides along the edge of the glass as you tilt the phone. It "
                     + "uses the motion sensor while the glass is on screen, which costs a little battery. Held at "
                     + "any angle, the glint slowly settles back to the top left.");
+    static final String JELLY_HELP = "Glass moves like a soft jelly. The share menu and the comments come up with a "
+            + "rounded edge, land softly and flatten, and get rounder on their way out. The bar gets smaller and larger "
+            + "again with a soft wobble as you scroll. The header's round buttons grow out from behind their icons, and "
+            + "give under a finger. The lens of the Reels seek bar stretches as you drag it. The bar's highlight and "
+            + "changing tabs stay as they are. It's for Liquid Glass only. It rests while Android's animations are off "
+            + "or battery saver is on.";
+    static final BooleanSetting JELLY = new BooleanSetting("liquid_glass_jelly", "Jelly mode",
+            "Glass sheets, buttons and the shrinking bar move like a soft jelly.", false, true)
+            .badge("EXPERIMENTAL").help(JELLY_HELP);
     static final BooleanSetting GLASS_SHARE_MENU = new BooleanSetting("liquid_glass_share_menu",
             "Glass share menu", "The share sheet becomes a sheet of frosted glass, like on iOS 26.", false, true)
             .help("The menu that opens from the paper plane on a post or reel becomes a sheet of frosted "
@@ -300,7 +331,7 @@ public final class LiquidGlassNavBarPatch {
             LiquidGlassNavBarPatch::isIncluded,
             new SettingsGroup("Behavior", EXTEND_CONTENT.appliesWhen(LiquidGlassNavBarPatch::floats),
                     SOLID_REELS.shownWhen(EXTEND_CONTENT).appliesWhen(() -> SOLID.get() && floats()),
-                    EXPRESSIVE_REELS.shownWhen(EXPRESSIVE),
+                    EXPRESSIVE_REELS.shownWhen(EXPRESSIVE), EXPRESSIVE_REELS_CENTER.shownWhen(EXPRESSIVE),
                     SOLID_FULL_SCREEN.shownWhen(SOLID)
                             .appliesWhen(() -> EXTEND_CONTENT.get() || !floats()), SHRINK_ON_SCROLL,
                     SCROLL_ACTION.shownWhen(SHRINK_ON_SCROLL),
@@ -362,6 +393,7 @@ public final class LiquidGlassNavBarPatch {
             "Liquid Glass",
             "iOS 26 style glass on the header, Reels, the share menu, comments and chats.",
             LiquidGlassNavBarPatch::isIncluded,
+            new SettingsGroup("Motion", JELLY),
             new SettingsGroup("Header", "Works together with the navigation bar, which needs to be on.",
                     HEADER_BLUR, GLASS_HEADER_BUTTONS.shownWhen(HEADER_BLUR),
                     WHITE_HEADER_TITLE.shownWhen(HEADER_BLUR)),
@@ -369,7 +401,8 @@ public final class LiquidGlassNavBarPatch {
                     REELS_FULL_SCREEN.shownWhen(REELS_BLUR),
                     REELS_CLEAR_GLASS.shownWhen(REELS_BLUR), REELS_LIGHT_BAR, REELS_GLASS_SEEK.shownWhen(REELS_BLUR),
                     REELS_SEEK_HAPTICS.shownWhen(REELS_GLASS_SEEK),
-                    REELS_SEEK_ALWAYS),
+                    REELS_SEEK_ALWAYS,
+                    REELS_GLASS_BUTTONS.shownWhen(REELS_BLUR)),
             new SettingsGroup("Screen edges", FROSTED_EDGES),
             new SettingsGroup("Sheets", GLASS_SHARE_MENU, GLASS_COMMENTS),
             new SettingsGroup("Chats", GLASS_CHATS, CHATS_BLUR.shownWhen(GLASS_CHATS)))
@@ -403,6 +436,11 @@ public final class LiquidGlassNavBarPatch {
         GlassPresets.watchOwned();
     }
 
+    /** Whether a motion of the glass starting now is Jelly mode's (see {@link Jelly#allowed}). */
+    static boolean jelly(android.content.Context context) {
+        return JELLY.get() && Jelly.allowed(context, true);
+    }
+
     /** Whether one of the {@link #EFFECTS} is switched on, with the entry itself on. */
     static boolean effect(BooleanSetting setting) {
         return EFFECTS.isActive() && setting.get();
@@ -418,9 +456,40 @@ public final class LiquidGlassNavBarPatch {
         return effect(FROSTED_EDGES);
     }
 
-    /** Whether the floating bar is on, in either style. */
-    public static boolean barActive() {
+    /** Whether the Header glass, or Frosted screen edges in its place, is set to blur Home's top. */
+    public static boolean headerGlassChosen() {
+        return SETTINGS.isActive() && effect(HEADER_BLUR) || frostedEdgesChosen();
+    }
+
+    /** Whether the buttons in Home's header are set to stand on our glass or shapes. */
+    public static boolean headerButtonsChosen() {
+        return SETTINGS.isActive() && effect(HEADER_BLUR) && GLASS_HEADER_BUTTONS.get()
+                || InstagramStyle.expressive(InstagramStyle.HEADER);
+    }
+
+    /** Whether the share menu or the comments are set to be our glass or Material 3 Expressive. */
+    public static boolean sheetsChosen() {
+        return effect(GLASS_SHARE_MENU) || effect(GLASS_COMMENTS)
+                || InstagramStyle.expressive(InstagramStyle.SHARE) || InstagramStyle.expressive(InstagramStyle.COMMENTS);
+    }
+
+    /** HushGram's glass sheets show alone. */
+    static boolean sheetsYield() {
+        return app.southstar21.extension.instagram.compat.Yields.yields(
+                app.southstar21.extension.instagram.compat.Yields.Part.SHEETS);
+    }
+
+    /** Whether the floating bar is set to be on, in any style. */
+    public static boolean barChosen() {
         return SETTINGS.isActive();
+    }
+
+    /**
+     * Whether the floating bar is on this launch, in any style: set to be, and not standing down for
+     * HushGram's Glass tab bar, whose height and ours keep pushing each other up (see {@link Yields}).
+     */
+    public static boolean barActive() {
+        return SETTINGS.isActive() && !Yields.yields(Yields.Part.BAR);
     }
 
     /**
@@ -428,7 +497,7 @@ public final class LiquidGlassNavBarPatch {
      * Reels glass and Blur videos all on, on Android 12+ (what {@link ReelsBlur} needs).
      */
     public static boolean reelsBlurActive() {
-        return SETTINGS.isActive() && !solidNow() && effect(REELS_BLUR) && BLUR_VIDEOS.get()
+        return barActive() && !solidNow() && effect(REELS_BLUR) && BLUR_VIDEOS.get()
                 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S;
     }
 
@@ -437,7 +506,7 @@ public final class LiquidGlassNavBarPatch {
      * liquid glass bar with Blur videos on.
      */
     public static boolean blurVideosActive() {
-        return SETTINGS.isActive() && BLUR_VIDEOS.get() && !solidNow();
+        return barActive() && BLUR_VIDEOS.get() && !solidNow();
     }
 
     /**
@@ -445,11 +514,12 @@ public final class LiquidGlassNavBarPatch {
      * needs the pages to run on behind it; the docked one sits under the reel.
      */
     static boolean solidFullScreenSet() {
-        return SOLID.get() && SOLID_FULL_SCREEN.get() && (EXTEND_CONTENT.get() || !floats());
+        // Also while the glass bar is drawn Solid for HushGram's frosted edges: its Reels glass is off then.
+        return solidNow() && SOLID_FULL_SCREEN.get() && (EXTEND_CONTENT.get() || !floats());
     }
 
     private static boolean fullScreenVideosWanted() {
-        return SETTINGS.isActive() && solidFullScreenSet()
+        return barActive() && solidFullScreenSet()
                 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S;
     }
 
@@ -543,7 +613,7 @@ public final class LiquidGlassNavBarPatch {
     @SuppressWarnings("unused")
     public static void onReelsViewerCreated(View view) {
         try {
-            if (view != null && SETTINGS.isActive()) ReelsBlur.viewerCreated(view);
+            if (view != null && barActive()) ReelsBlur.viewerCreated(view);
         } catch (Throwable t) {
             Log.e(TAG, "Reels viewer hook failed", t);
         }
@@ -599,7 +669,7 @@ public final class LiquidGlassNavBarPatch {
         // Glass a look turned on stops being the look's once you change it by hand.
         GlassPresets.watchOwned();
         try {
-            if (EFFECTS.isActive() || SETTINGS.isActive()) ShareSheetGlass.watch(activity);
+            if ((EFFECTS.isActive() || SETTINGS.isActive()) && !sheetsYield()) ShareSheetGlass.watch(activity);
         } catch (Throwable t) {
             Log.e(TAG, "Failed to watch for the share sheet", t);
         }
@@ -628,7 +698,7 @@ public final class LiquidGlassNavBarPatch {
         } catch (Throwable t) {
             Log.e(TAG, "Expressive buttons couldn't start", t);
         }
-        installTabBar(activity);
+        if (barActive()) installTabBar(activity);
     }
 
     /**

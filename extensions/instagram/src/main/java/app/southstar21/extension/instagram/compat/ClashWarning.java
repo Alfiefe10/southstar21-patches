@@ -184,9 +184,8 @@ final class ClashWarning {
         top.addView(labels, labelsParams);
         String title = "Known to clash with southstar21 Patches";
         labels.addView(label(activity, title, 15, primary, true));
-        boolean blurOn = Overlaps.keepTurnsBlurOn(clash);
         String summary = Tr.f("%s can cause glitches with them.", clash.setting) + " " + Tr.t(clash.problem) + " "
-                + Tr.t(blurOn ? "Keep it on, and your Reels glass turns on with it." : "You can keep it on if you like.");
+                + Tr.t("You can keep it on if you like.");
         TextView body = label(activity, summary, 13, secondary, false);
         body.setPadding(0, dp(density, 3), 0, 0);
         labels.addView(body);
@@ -205,14 +204,7 @@ final class ClashWarning {
         actionsParams.topMargin = dp(density, 4);
         card.addView(actions, actionsParams);
 
-        keep.setOnClickListener(v -> {
-            dismiss();
-            // This one has a fix on our side: Reels glass on, which ends the clash.
-            if (blurOn && Overlaps.keepTheirsFromBanner(clash)) {
-                android.widget.Toast.makeText(activity, Tr.t("Kept. Restart Instagram for Reels glass to turn on."),
-                        android.widget.Toast.LENGTH_LONG).show();
-            }
-        });
+        keep.setOnClickListener(v -> dismiss());
         turnOff.setOnClickListener(v -> {
             dismiss();
             // Their own switch follows, since it reads the same settings.

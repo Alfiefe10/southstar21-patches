@@ -48,3 +48,4 @@ Look/chat theme colors: ok
 Look/Meta blue: ok
 Look/glow carousel pages: ok
 Look/glow: ok
+Disable Reels/quiet shared reels: ok

@@ -28,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.liquidglass.Jelly;
 import app.southstar21.extension.shared.settings.Motion;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -129,6 +130,7 @@ final class GlassStudio extends StudioBase {
         settings.add(LiquidGlassNavBarPatch.REELS_LIGHT_BAR);
         settings.add(LiquidGlassNavBarPatch.REELS_FULL_SCREEN);
         settings.add(LiquidGlassNavBarPatch.REELS_GLASS_SEEK);
+        settings.add(LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS);
         settings.add(LiquidGlassNavBarPatch.REELS_SEEK_ALWAYS);
         settings.add(LiquidGlassNavBarPatch.REELS_SEEK_HAPTICS);
         settings.add(GlassLook.SHARE_ROUND);
@@ -138,6 +140,7 @@ final class GlassStudio extends StudioBase {
         settings.add(LiquidGlassNavBarPatch.GLASS_CHATS);
         settings.add(LiquidGlassNavBarPatch.CHATS_BLUR);
         settings.add(LiquidGlassNavBarPatch.FROSTED_EDGES);
+        settings.add(LiquidGlassNavBarPatch.JELLY);
         for (Setting s : settings) stored.put(s.key, read(s));
         draft.putAll(stored);
     }
@@ -157,7 +160,8 @@ final class GlassStudio extends StudioBase {
     /** The place whose page has {@code s}, or -1 for a setting on the home page. */
     private static int pageOf(Setting s) {
         if (s == null || s == LiquidGlassNavBarPatch.EFFECTS.enabled || s == GlassLook.FROST || s == GlassLook.MILK
-                || s == GlassLook.RIM || s == LiquidGlassNavBarPatch.FROSTED_EDGES) return -1;
+                || s == GlassLook.RIM || s == LiquidGlassNavBarPatch.FROSTED_EDGES
+                || s == LiquidGlassNavBarPatch.JELLY) return -1;
         if (s == LiquidGlassNavBarPatch.GLASS_CHATS || s == LiquidGlassNavBarPatch.CHATS_BLUR) return CHATS;
         for (int i = 0; i < 4; i++) {
             if (s == GlassLook.PART_OWN[i] || s == GlassLook.PART_FROST[i] || s == GlassLook.PART_MILK[i]
@@ -172,6 +176,7 @@ final class GlassStudio extends StudioBase {
                 || s == LiquidGlassNavBarPatch.REELS_FROSTED_STRIP
                 || s == LiquidGlassNavBarPatch.REELS_CLEAR_GLASS || s == LiquidGlassNavBarPatch.REELS_GLASS_SEEK
                 || s == LiquidGlassNavBarPatch.REELS_LIGHT_BAR
+                || s == LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS
                 || s == LiquidGlassNavBarPatch.REELS_SEEK_ALWAYS
                 || s == LiquidGlassNavBarPatch.REELS_SEEK_HAPTICS
                 || s == GlassLook.REELS_STRIP) return GlassLook.REELS;
@@ -500,6 +505,19 @@ final class GlassStudio extends StudioBase {
         feel.addView(feelNote);
         list.addView(feel, cardLp(0));
 
+        // How it moves, in every place.
+        list.addView(heading("Motion", ""));
+        LinearLayout motion = card();
+        motion.addView(jellyRow());
+        list.addView(motion, cardLp(0));
+        String rests = jellyRests();
+        if (rests != null) {
+            TextView why = Fluid.text(activity, rests, 13, p.sub, Typeface.DEFAULT);
+            why.setLineSpacing(0, 1.2f);
+            why.setPadding(dp(32), dp(10), dp(32), 0);
+            list.addView(why);
+        }
+
         // Every place the glass can be: a switch each, and a tap opens its page.
         list.addView(heading("Where it shows", ""));
         LinearLayout places = card();
@@ -595,6 +613,35 @@ final class GlassStudio extends StudioBase {
 
     private LinearLayout toggle(BooleanSetting s, String name, String sub) {
         return Fluid.switchRow(activity, p, name, sub, syncedSwitch(s, name));
+    }
+
+    /** Jelly mode's switch, with its tag after the name. */
+    private View jellyRow() {
+        BooleanSetting s = LiquidGlassNavBarPatch.JELLY;
+        LinearLayout row = toggle(s, s.title, s.summary);
+        LinearLayout words = (LinearLayout) row.getChildAt(0);
+        View name = words.getChildAt(0);
+        words.removeViewAt(0);
+        LinearLayout titleRow = new LinearLayout(activity);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        // Only the name gives way when both don't fit.
+        titleRow.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        badgeLp.setMarginStart(dp(8));
+        titleRow.addView(Fluid.badge(activity, p, s.badge), badgeLp);
+        words.addView(titleRow, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    /** Why Jelly mode does nothing right now, or null while it works. */
+    private String jellyRests() {
+        if (!Jelly.supported()) return "Jelly mode needs Android 10 or newer.";
+        if (Jelly.failed()) return "Jelly mode ran into a problem and is off until Instagram restarts.";
+        if (Jelly.saving(activity)) return "Jelly mode rests while battery saver is on.";
+        return Jelly.animates(activity) ? null : "Jelly mode rests while Android's animations are off.";
     }
 
     private String masterSub() {
@@ -779,6 +826,8 @@ final class GlassStudio extends StudioBase {
                     "Ticks as you drag it"), LiquidGlassNavBarPatch.REELS_GLASS_SEEK), inert));
             settingsCard.addView(toggle(LiquidGlassNavBarPatch.REELS_SEEK_ALWAYS, "Seek bar on every reel",
                     "Short reels too"));
+            settingsCard.addView(greyed(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS, "Play and mute buttons",
+                    "Clear glass in the middle of a reel"), LiquidGlassNavBarPatch.REELS_BLUR), inert));
         } else if (which == GlassLook.SHARE) {
             settingsCard.addView(slider(GlassLook.SHARE_ROUND, "Roundness"), sliderLp());
             settingsCard.addView(toggle(GlassLook.SHARE_BUTTONS, "Glass buttons", "Add to story, Copy link and the rest"));
@@ -1654,7 +1703,7 @@ final class GlassStudio extends StudioBase {
             }
         }
         if (s == GlassLook.FROST || s == GlassLook.MILK || s == GlassLook.RIM
-                || s == LiquidGlassNavBarPatch.EFFECTS.enabled) return "Every place";
+                || s == LiquidGlassNavBarPatch.EFFECTS.enabled || s == LiquidGlassNavBarPatch.JELLY) return "Every place";
         if (s == LiquidGlassNavBarPatch.GLASS_CHATS || s == LiquidGlassNavBarPatch.CHATS_BLUR) return "Chats";
         if (s == LiquidGlassNavBarPatch.FROSTED_EDGES) return "Screen edges";
         return NAMES[partOf(s)];
@@ -1681,6 +1730,7 @@ final class GlassStudio extends StudioBase {
             {"Hold to compare", "Shows the part in Instagram's own look, without the glass, while you hold it."},
             {"Feel", "How the glass looks on every place: a style, or Frost, Milk and Rim light by hand. A "
                     + "place can have its own feel instead, on its page."},
+            {"Jelly mode", LiquidGlassNavBarPatch.JELLY_HELP},
             {"Where it shows", "Every place the glass can be, with its switch. Tap a place for its page: its "
                     + "own settings and its own feel. The tab bar opens the Glass garage."},
             {"Frost", "How strongly what's behind the glass is blurred. Low is clearer, high is softer."},

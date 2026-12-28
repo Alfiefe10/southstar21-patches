@@ -31,7 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import app.southstar21.extension.instagram.InstagramHooks;
-import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.instagram.menu.MenuSearch;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
@@ -41,6 +40,7 @@ import app.southstar21.extension.instagram.settings.PatchSettings;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.SettingsGroup;
 import app.southstar21.extension.instagram.settings.TimeSetting;
+import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.shared.settings.Tr;
 
 /** The menu's search: the index of every patch, setting and studio part, the search page and its results. */
@@ -148,7 +148,7 @@ final class MenuSearch {
         ImageView x = new ImageView(menu.activity);
         x.setImageDrawable(PatchIcons.line("close", p.sub, menu.density, 18, 2.2f));
         clear.addView(x, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
-        clear.setContentDescription(Tr.t("Clear"));
+        clear.setContentDescription(Tr.t("Clear search"));
         clear.setOnClickListener(v -> {
             field.setText("");
             field.requestFocus();
@@ -232,7 +232,14 @@ final class MenuSearch {
                 || has("Reset all settings", q))) appRows.add(menu.resetAllRow());
         if (q.length() >= 2 && StylePages.available() && isStyle(q)) appRows.add(menu.stylePages.row());
         if (q.length() >= 2 && (has("Language", q) || "language".contains(q))) appRows.add(menu.languageRow());
-        if (q.length() >= 2 && app.southstar21.extension.instagram.community.Community.healthShown()) {
+        if (q.length() >= 2) {
+            if (has("Community", q) || has("themes", q)) appRows.add(menu.communityRow());
+            if (has("Report a bug", q)) appRows.add(menu.reportRow());
+            if (has("Suggest a feature", q) || has("Suggestions", q)) appRows.add(menu.suggestRow());
+            if (has("Crash logs", q)) appRows.add(menu.crashLogsRow());
+        }
+        if (q.length() >= 2 && (has(AboutPage.TITLE, q) || has(AboutPage.LINE, q))) appRows.add(menu.about.row());
+        if (q.length() >= 2 && app.southstar21.extension.shared.community.Community.healthShown()) {
             for (String word : new String[]{"health", "stopped", "errors", "not working"}) {
                 if (word.contains(q) || q.contains(word) || has(word, q)) {
                     appRows.add(0, menu.healthRow());
@@ -313,7 +320,17 @@ final class MenuSearch {
         String shownTitle = Tr.t(s == hit.patch.enabled ? hit.patch.pageTitle : s.title);
         TextView title = Fluid.text(menu.activity, shownTitle, 17, p.text, Fluid.REGULAR);
         title.setText(highlight(shownTitle, q));
-        labels.addView(title);
+        if (s.badge != null) {
+            LinearLayout titleRow = new LinearLayout(menu.activity);
+            titleRow.setGravity(Gravity.CENTER_VERTICAL);
+            titleRow.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            titleRow.addView(menu.badge(s));
+            labels.addView(titleRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            labels.addView(title);
+        }
         String group = hit.group != null ? Tr.t(hit.group) : null;
         String where = hit.studio ? Tr.t(hit.patch.studioTitle) + (group != null ? ", " + group : "")
                 : hit.page != null ? Tr.t(hit.page.title) + (group != null ? ", " + group : "")

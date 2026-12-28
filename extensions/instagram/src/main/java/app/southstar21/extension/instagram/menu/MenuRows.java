@@ -632,7 +632,8 @@ final class MenuRows {
     /** The option's name, with the picked color's hex for the custom one. */
     static String choiceLabel(ChoiceSetting setting, int index) {
         if (!setting.isCustom(index)) return setting.labels[index];
-        return hex(setting.getCustomColor());
+        // The mark, which isn't seen, keeps the # in front in a menu that runs right to left.
+        return (Tr.rtl() ? "\u200E" : "") + hex(setting.getCustomColor());
     }
 
     private static String hex(int color) {
@@ -677,6 +678,7 @@ final class MenuRows {
         hexInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         hexInput.setTextColor(p.text);
         hexInput.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        hexInput.setTextDirection(View.TEXT_DIRECTION_LTR);
         hexInput.setSingleLine(true);
         hexInput.setBackground(null);
         hexInput.setPadding(0, 0, 0, 0);

@@ -101,6 +101,12 @@ public final class InstagramStyle {
                 && LiquidGlassNavBarPatch.EXPRESSIVE_REELS.get();
     }
 
+    /** Whether the play and mute buttons in the middle of a reel are Material 3 Expressive. */
+    static boolean expressiveReelCenter() {
+        return LiquidGlassNavBarPatch.expressiveChosen() && LiquidGlassNavBarPatch.SETTINGS.isActive()
+                && LiquidGlassNavBarPatch.EXPRESSIVE_REELS_CENTER.get();
+    }
+
     /** Which style a part looks like now. */
     private static int look(int part) {
         if (glassy(part)) return GLASS;

@@ -43,7 +43,7 @@ final class CrashLogs {
         Fluid.Palette p = menu.pal();
         LinearLayout list = menu.pageList();
         List<Crashes.Entry> entries = Crashes.entries();
-        list.addView(app.southstar21.extension.instagram.preview.HeroHeader.build(menu.activity,
+        list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(menu.activity,
                 app.southstar21.extension.instagram.preview.PageHeroes.crashes(menu.activity, entries.size()), "Crash logs",
                 "When Instagram closes unexpectedly, where it crashed is kept here. Open one to read its log, copy it, "
                         + "or send it in a bug report.", null, null));
@@ -125,6 +125,7 @@ final class CrashLogs {
         LinearLayout card = menu.cardView();
         TextView log = Fluid.text(menu.activity, e.text(clock24), 12, p.text, Typeface.MONOSPACE);
         log.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        log.setTextDirection(View.TEXT_DIRECTION_LTR);
         log.setLineSpacing(0, 1.25f);
         log.setTextIsSelectable(true);
         log.setPadding(menu.dp(16), menu.dp(14), menu.dp(16), menu.dp(14));

@@ -20,7 +20,8 @@ import app.southstar21.extension.shared.settings.Tr;
 /**
  * The parts of these patches that stand down while a HushGram or Piko setting is on. Mostly Look:
  * two patches painting the same thing fight over it, so while theirs is on, Look's part stays as
- * Instagram has it and theirs shows alone. And the navigation bar's glass, which crashes Instagram
+ * Instagram has it and theirs shows alone. The same goes for the navigation bar next to HushGram's
+ * Glass tab bar, for the header and the sheets, and for the bar's glass, which crashes Instagram
  * next to HushGram's frosted edges. Our own setting is kept: it comes back once theirs is off.
  * <p>
  * Read once per launch, like Look itself, which paints Instagram as it starts.
@@ -28,6 +29,8 @@ import app.southstar21.extension.shared.settings.Tr;
 public final class Yields {
     /** A part of these patches that another patch set can take over. */
     public enum Part {
+        /** The whole navigation bar. */
+        BAR,
         /** The navigation bar's glass: the bar is drawn Solid. */
         GLASS_BAR,
         /** The style's color and everything drawn in it: rings, badges, the heart, icons, tints. */
@@ -50,6 +53,12 @@ public final class Yields {
         GLOW_REELS,
         GLASS_CHATS,
         FROSTED_EDGES,
+        /** The blur under Home's and Explore's top bar, with the glass behind its buttons. */
+        HEADER_GLASS,
+        /** The glass or shapes behind the buttons in Home's header. Explore keeps ours. */
+        HOME_BUTTONS,
+        /** The share menu and the comments, as glass or Material 3 Expressive. */
+        SHEETS,
         /**
          * The blur under the navigation bar (the glass bar's and Frosted screen edges'): drawn
          * plain. Checked live, every frame, by {@link #bottomEdgesYieldNow}.
@@ -162,6 +171,11 @@ public final class Yields {
         Compatibility.Source h = Compatibility.Source.HUSHGRAM;
         Compatibility.Source p = Compatibility.Source.PIKO;
         return Arrays.asList(
+                new Yield(h, "glass_tab_bar", "Glass tab bar", "Liquid glass", "Navigation bar",
+                        "Both restyle the tab bar. Together the bar grows over the whole screen.",
+                        "HushGram's bar is used",
+                        () -> bandsInBuild() && HushGram.bool("hushgram_glass_tab_bar", false),
+                        LiquidGlassNavBarPatch::barChosen, false, Part.BAR),
                 new Yield(h, "bar_screen_edges", "Frosted edges on Home and Search", "Liquid glass", "Navigation bar",
                         "With both on, Instagram closes as soon as it opens: the glass bar and HushGram's "
                                 + "frosted edges keep blurring each other.",
@@ -181,6 +195,24 @@ public final class Yields {
                         "the blur under the bar is drawn plain",
                         () -> bandsInBuild() && HushGram.bool(ACTIVITY_EDGES, false),
                         LiquidGlassNavBarPatch::barActive, false, Part.BOTTOM_EDGES),
+                new Yield(h, "header_top_bar", "See-through top bar", "Liquid glass", "Glass settings > Header glass",
+                        "Both blur the feed under Home's top bar.",
+                        "HushGram's top bar is used",
+                        () -> HushGram.inBuild("homeTopBar") && HushGram.bool(SEE_THROUGH_TOP_BAR, false),
+                        LiquidGlassNavBarPatch::headerGlassChosen, false, Part.HEADER_GLASS),
+                new Yield(h, "header_buttons", "Glass buttons on Home's header", "Liquid glass",
+                        "Navigation bar > Header buttons",
+                        "Both put something behind the buttons at the top of Home.",
+                        "HushGram's glass discs are used",
+                        () -> bandsInBuild() && HushGram.bool("hushgram_glass_home_buttons", false),
+                        LiquidGlassNavBarPatch::headerButtonsChosen, false, Part.HOME_BUTTONS),
+                new Yield(h, "sheets", "Glass share and comments sheets", "Liquid glass",
+                        "Navigation bar > Share menu and comments",
+                        "Both restyle the share menu and the comments. Together a blurred band shows above the "
+                                + "sheet, or it turns grey.",
+                        "HushGram's sheets are used",
+                        () -> bandsInBuild() && HushGram.bool("hushgram_glass_sheets", false),
+                        LiquidGlassNavBarPatch::sheetsChosen, false, Part.SHEETS),
                 new Yield(h, "look_accent", "Accent color", "Layout", "Look > Style",
                         "Both color Instagram's buttons, links and story rings.",
                         "HushGram's color is used",

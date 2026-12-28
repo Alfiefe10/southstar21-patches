@@ -97,7 +97,10 @@ final class NavbarPreview extends FrameLayout {
         // No demo of their own: the explanation says it all.
         if (setting == LiquidGlassNavBarPatch.REELS_FULL_SCREEN
                 || setting == LiquidGlassNavBarPatch.REELS_GLASS_SEEK
+                || setting == LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS
+                || setting == LiquidGlassNavBarPatch.EXPRESSIVE_REELS_CENTER
                 || setting == LiquidGlassNavBarPatch.REELS_SEEK_ALWAYS
+                || setting == LiquidGlassNavBarPatch.JELLY
                 || setting == LiquidGlassNavBarPatch.REELS_SEEK_HAPTICS
                 || setting == LiquidGlassNavBarPatch.WHITE_HEADER_TITLE
                 || setting == LiquidGlassNavBarPatch.SOLID_FULL_SCREEN
@@ -446,7 +449,7 @@ final class NavbarPreview extends FrameLayout {
             p.covers++;
             under.add(p);
         }
-        return new Object[]{under, app.southstar21.extension.instagram.preview.Hero.cover(top)};
+        return new Object[]{under, app.southstar21.extension.shared.settings.HeroView.cover(top)};
     }
 
     /**
@@ -477,8 +480,8 @@ final class NavbarPreview extends FrameLayout {
     static void uncover(Object covered) {
         if (covered instanceof Object[]) {
             Object[] both = (Object[]) covered;
-            app.southstar21.extension.instagram.preview.Hero.uncover(
-                    (java.util.List<app.southstar21.extension.instagram.preview.Hero>) both[1]);
+            app.southstar21.extension.shared.settings.HeroView.uncover(
+                    (java.util.List<app.southstar21.extension.shared.settings.HeroView>) both[1]);
             covered = both[0];
         }
         if (!(covered instanceof java.util.List)) return;
@@ -697,7 +700,12 @@ final class NavbarPreview extends FrameLayout {
             scene = demoScenes.new HeaderScene(activity, demo.setting == LiquidGlassNavBarPatch.GLASS_HEADER_BUTTONS);
         }
 
-        bar = new LinearLayout(activity);
+        bar = new LinearLayout(activity) {
+            /** Which tab is open is the bar's own affair: a picked garage tile it stands in doesn't pick them all. */
+            @Override
+            public void dispatchSetSelected(boolean selected) {
+            }
+        };
         bar.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < TABS; i++) {
             // The tabs the user's bar has: those Hide navigation buttons takes away aren't shown.
