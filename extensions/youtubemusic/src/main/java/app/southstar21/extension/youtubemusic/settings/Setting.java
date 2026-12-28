@@ -44,6 +44,8 @@ public abstract class Setting {
     public boolean requiresRestart;
     /** The thin line icon of its row (a {@link PatchIcons#line} kind); null picks one by its key. */
     public String icon;
+    /** A small tag after the name, e.g. "EXPERIMENTAL"; null for none. */
+    public String badge;
     /** Folds away under this switch, which sits above it in the same group, while it's off. */
     public BooleanSetting shownWhen;
     /** Listed at all, e.g. only without the Liquid Glass mini player; null for always. */
@@ -86,6 +88,13 @@ public abstract class Setting {
     @SuppressWarnings("unchecked")
     public <T extends Setting> T icon(String kind) {
         this.icon = kind;
+        return (T) this;
+    }
+
+    /** Tags it with {@code words} after its name, e.g. "EXPERIMENTAL". */
+    @SuppressWarnings("unchecked")
+    public <T extends Setting> T badge(String words) {
+        this.badge = words;
         return (T) this;
     }
 
@@ -176,7 +185,7 @@ public abstract class Setting {
     public void applied(Activity activity) {
         if (apply == null) return;
         try {
-            apply.run(activity);
+            apply.run(YouTubeMusicHooks.mainOr(activity));
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Applying " + key + " failed", t);
         }

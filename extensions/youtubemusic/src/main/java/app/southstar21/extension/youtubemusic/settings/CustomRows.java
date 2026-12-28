@@ -8,17 +8,25 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputFilter;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.southstar21.extension.youtubemusic.liquidglass.GlassGarage;
+import app.southstar21.extension.youtubemusic.logo.CustomLogoPatch;
 import app.southstar21.extension.youtubemusic.notification.NotificationTweaksPatch;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
@@ -209,6 +217,11 @@ final class CustomRows {
     // endregion
 
     // region Lock screen wallpaper
+
+    /** The bar and mini player as they look now, opening the garage (see {@link GlassGarage#card}). */
+    static View glassLook(SettingsMenu menu, Setting setting) {
+        return GlassGarage.card(menu.activity(), menu::replaceTop);
+    }
 
     /**
      * The page's top: a live preview of the lock screen in a phone-shaped frame, and whether it's
@@ -558,6 +571,63 @@ final class CustomRows {
         SettingsMenu.dipOnPress(reset, reset, SettingsMenu.PRESS_BUTTON);
         refresh.run();
         row.addView(list, SettingsMenu.matchWrap());
+        return row;
+    }
+
+    /** The logo's name: a field to type it in, taken over as it's typed. */
+    static View logoName(SettingsMenu menu, Setting setting) {
+        CustomSetting name = (CustomSetting) setting;
+        Activity activity = menu.activity();
+        Fluid.Palette p = menu.pal();
+        LinearLayout row = menu.settingRow(null, 22, 0);
+        row.setBackground(null);
+        row.addView(menu.labels(setting.title, null, true, setting),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        menu.attachLongPress(row, setting);
+        EditText field = new EditText(activity);
+        field.setSingleLine(true);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(CustomLogoPatch.MAX_NAME)});
+        field.setText(Settings.logoName());
+        field.setHint(CustomLogoPatch.OWN_NAME);
+        field.setTextColor(p.text);
+        field.setHintTextColor(p.sub);
+        field.setTextSize(15);
+        field.setBackground(Fluid.pill(p.idle));
+        field.setPadding(menu.dp(16), 0, menu.dp(16), 0);
+        field.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        field.setContentDescription(Tr.t(setting.title));
+        field.setEnabled(setting.isUsable());
+        field.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                String typed = s.toString().trim();
+                if (typed.equals(name.value())) return;
+                name.put(typed, activity);
+            }
+        });
+        // What was typed counts as one change, once the field is left.
+        final Object[] before = {name.value()};
+        field.setOnFocusChangeListener((v, focused) -> {
+            if (focused) before[0] = name.value();
+            else if (!name.value().equals(before[0])) menu.patchPages.changed(name, before[0]);
+        });
+        field.setOnEditorActionListener((v, action, event) -> {
+            InputMethodManager keyboard = activity.getSystemService(InputMethodManager.class);
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(v.getWindowToken(), 0);
+            v.clearFocus();
+            return true;
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(menu.dp(168), menu.dp(40));
+        lp.setMarginStart(menu.dp(10));
+        row.addView(field, lp);
         return row;
     }
 

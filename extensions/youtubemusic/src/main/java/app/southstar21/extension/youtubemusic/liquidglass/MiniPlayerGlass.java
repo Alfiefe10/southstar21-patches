@@ -3,6 +3,7 @@ package app.southstar21.extension.youtubemusic.liquidglass;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.media.MediaMetadata;
@@ -23,12 +24,14 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.liquidglass.Jelly;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Motion;
 import java.util.ArrayList;
 
 import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
+import app.southstar21.extension.youtubemusic.settings.Settings;
 import app.southstar21.extension.shared.settings.Tr;
 
 /**
@@ -52,13 +55,13 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      */
     private static final int SIDE_PADDING_DP = 8;
     /** Docked: the album art's size, and the space around it in its slot. */
-    private static final int ART_SIZE_DP = 56;
+    static final int ART_SIZE_DP = 56;
     private static final int ART_PADDING_DP = (Dock.WIDTH_DP - ART_SIZE_DP) / 2;
     /** YouTube Music's own thumbnail size and margins, put back when the player undocks. */
     private static final int YT_ART_SIZE_DP = 48;
     private static final int YT_ART_MARGIN_DP = 16;
-    private static final int CHIP_HEIGHT_DP = 48;
-    private static final int CHIP_GAP_DP = 8;
+    static final int CHIP_HEIGHT_DP = 48;
+    static final int CHIP_GAP_DP = 8;
     private static final int CHIP_PADDING_DP = 16;
     /** 48dp touch targets: with the bar's 4dp end padding the last glyph sits 16dp in, as the title does. */
     private static final int BUTTON_SIZE_DP = 48;
@@ -98,6 +101,8 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     final float density;
     final LiquidGlassDrawable glass;
     private final LiquidGlassDrawable chipGlass;
+    /** Jelly mode: the glass bar gives under a swipe or a pressed button. */
+    private final SongJelly songJelly;
     private final MiniPlayerBackground background = new MiniPlayerBackground(this);
     /** The glass bar above the tabs: title and artist, then previous, play/pause and next. */
     private final android.widget.LinearLayout chip;
@@ -105,7 +110,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     private View tabBar;
     private TextView chipText;
     private android.widget.ImageButton playButton;
-    private final MiniPlayerGlyph playGlyph = new MiniPlayerGlyph(this, MiniPlayerGlyph.PLAY);
+    private final MiniPlayerGlyph playGlyph;
     private View miniPlayer;
     /** When the glass was last redrawn for what's behind it (uptime ms). */
     private long lastRefresh;
@@ -125,6 +130,11 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     boolean docked;
     private CharSequence chipTitle, chipSubtitle;
     private final FullPlayerGlass fullGlass;
+    /** The full player's look with the album art across the top of the screen. */
+    final FullScreenCover fullCover;
+    /** The blurred art faded in the last frame, and its picture then. */
+    private boolean backdropFaded;
+    private int backdropVersion;
     /** When the full player's blurred art was last redrawn (uptime ms). */
     private long lastBackdrop;
     private final int pageBackgroundId, thumbnailId;
@@ -180,6 +190,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         this.previousId = Res.id(activity, "mini_player_previous_button");
         this.nextId = Res.id(activity, "mini_player_next_button");
         this.density = page.getResources().getDisplayMetrics().density;
+        this.playGlyph = new MiniPlayerGlyph(this, MiniPlayerGlyph.PLAY);
         this.previousLabel = label("accessibility_previous_track_enabled", "Previous");
         this.nextLabel = label("accessibility_next_track_enabled", "Next");
         this.playLabel = label("accessibility_play", "Play");
@@ -187,7 +198,8 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         this.sheetId = Res.id(activity, "player_bottom_sheet");
         this.pageBackgroundId = Res.id(activity, "player_page_background");
         this.thumbnailId = Res.id(activity, "player_thumbnail");
-        this.fullGlass = new FullPlayerGlass(activity, page, canvas -> background.drawUnder(canvas));
+        this.fullCover = new FullScreenCover(activity, this, background);
+        this.fullGlass = new FullPlayerGlass(activity, page, canvas -> background.drawUnder(canvas), fullCover);
         this.glass = new LiquidGlassDrawable(page, density, NavbarStyle::miniPlayer);
         glass.setCallback(background);
         this.chip = makeChip();
@@ -195,6 +207,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         // so it lives beside the page and looks through the page and the content below it.
         this.chipGlass = new LiquidGlassDrawable(chip, density, NavbarStyle::miniPlayer);
         chip.setBackground(chipGlass);
+        songJelly = new SongJelly(chip, chipGlass, density);
     }
 
     /**
@@ -230,6 +243,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             ViewGroup parent = (ViewGroup) page.getParent();
             parent.addView(chip, parent.indexOfChild(page) + 1, lp);
         }
+        LiquidGlassNavBarPatch.songTitle = new java.lang.ref.WeakReference<>(chipText);
         page.getViewTreeObserver().addOnPreDrawListener(this);
         page.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
         page.addOnAttachStateChangeListener(attachListener);
@@ -259,6 +273,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         page.getViewTreeObserver().removeOnPreDrawListener(this);
         page.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
         if (chip.getParent() instanceof ViewGroup) ((ViewGroup) chip.getParent()).removeView(chip);
+        fullCover.release();
         if (page.getBackground() == background) page.setBackground(background.takeOriginal());
     }
 
@@ -316,8 +331,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         button.setOnTouchListener((v, event) -> {
             int action = event.getActionMasked();
             if (action == android.view.MotionEvent.ACTION_DOWN) {
-                v.animate().scaleX(0.82f).scaleY(0.82f).setDuration(90).start();
+                float small = songJelly.press(v) ? 0.875f : 0.82f;
+                v.animate().scaleX(small).scaleY(small).setDuration(90).start();
             } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                songJelly.release();
                 v.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
             }
             return false;
@@ -427,6 +444,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             // every open and close.)
             boolean pulled = sheetPulled() || shown > 0f && pageOpen();
             if (shown > 0f && pulled) shown = 0f;
+            Dock.shown = shown;
             // Docked, the background draws only the ring around the art (none without the art):
             // a lower alpha would show YouTube Music's own background across the row instead.
             background.setGlassAlpha(shown);
@@ -451,6 +469,16 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                     spacerClosed = noArt;
                 }
             }
+            leaving(mini);
+            Dock.slide = Dock.playerShown && restTop > 0f ? slide(shown) : 1f;
+            if (Dock.jelly != null) Dock.jelly.artReady = noArt || coverImage() != null;
+            boolean melts = Dock.melting() != null;
+            if (melts || melted) {
+                // The ring and the song bar's words with it, and as usual again once it's over.
+                background.invalidateSelf();
+                chip.invalidate();
+            }
+            melted = melts;
             // The art follows the player's slide, not the mini player's fade: the mini player is
             // gone a third of the way up, and the art would jump back to where YouTube Music
             // thinks the mini player is.
@@ -468,6 +496,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                     fullLayoutChanged = false;
                     lastFullLayout = now;
                 }
+                fullGlass.page(1f - slide(shown));
                 fullGlass.apply(relayout, now);
                 // YouTube Music fades its own song color in over the page while swiping between
                 // songs, over the blurred cover: kept clear while the player is open. Without the
@@ -493,10 +522,16 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                         lastBackdrop = now;
                         background.refreshBackdrop();
                     }
-                    if (due || background.fading()) fullGlass.backdropChanged();
+                    // Its last frame too, once it's all in.
+                    boolean fading = background.fading();
+                    if (due || fading || backdropFaded || background.version() != backdropVersion) fullGlass.backdropChanged();
+                    backdropFaded = fading;
+                    backdropVersion = background.version();
                 }
+                if (fullCover.update(relayout, own, pulled, !pulled && !Interaction.touching(), now)) fullGlass.backdropChanged();
             } else {
                 fullGlass.hide();
+                fullCover.release();
                 // Collapsed: YouTube Music's own background back as it was.
                 if (shown >= 1f && pageBackground != null && pageBackground.getAlpha() == 0f) pageBackground.setAlpha(1f);
             }
@@ -539,12 +574,21 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             Dock.capsuleShown = docked && !noArt;
             if (docked) {
                 page.getLocationOnScreen(location);
+                location[1] += Math.round(pin);
                 Dock.capsule.set(location[0] + l, location[1] + glassTop,
                         location[0] + l + miniWidth, location[1] + t + mini.getHeight());
+                Dock.cover.set(Dock.capsule);
+                if (slide(shown) < 1f && !coverInPage.isEmpty()) {
+                    page.getLocationOnScreen(location);
+                    Dock.cover.set(coverInPage);
+                    Dock.cover.offset(location[0], location[1]);
+                }
             }
 
             if (docked) {
-                placeChip(shown, glassTop, page.getWidth() - (l + miniWidth));
+                // Above the pill's top, wherever a taller or shorter pill puts that.
+                int pillTop = glassTop + dp((NavbarStyle.miniPlayer().heightDp - 64) / 2f);
+                placeChip(shown, pillTop, page.getWidth() - (l + miniWidth));
             } else {
                 hideChip();
             }
@@ -601,6 +645,68 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     private android.graphics.Rect watchArea(int miniTop, View mini) {
         watchArea.set(0, miniTop - dp(96), page.getRootView().getWidth(), miniTop + mini.getHeight());
         return watchArea;
+    }
+
+    /** Jelly mode's motion was running in the last frame. */
+    private boolean melted;
+    /** Jelly mode: how far the docked player is drawn from where its sliding page has it, px down. */
+    private float pin;
+    /** The same for the song bar alone. */
+    private float songPin;
+    /** The page has come to rest since it appeared: going down from there, it leaves. */
+    private boolean rested;
+    /** The page lets its children draw past its edges, for Jelly mode only. */
+    private boolean unclipped;
+
+    /**
+     * Jelly mode: while the docked player comes out of the bar or melts back, it stays in its place
+     * in the bar's row, whatever its page does. The page slides up from below as a song starts and
+     * down again as the player closes, and setting off down is where the melting starts.
+     */
+    private void leaving(View mini) {
+        DockJelly jelly = Dock.jelly;
+        View bar = tabBar;
+        pin = songPin = 0f;
+        if (unclipped && !Settings.jellyMode()) {
+            unclipped = false;
+            page.setClipChildren(true);
+        }
+        if (jelly == null || bar == null || mini == null || !docked || !Dock.playerShown) {
+            rested = Dock.leaving = Dock.pageDown = false;
+            return;
+        }
+        float slid = bar.getTranslationY();
+        bar.getLocationInWindow(location);
+        float rest = location[1] - slid + Dock.barPadTop - dp(Dock.TOP_INSET_DP);
+        page.getLocationInWindow(location);
+        float below = location[1] - rest;
+        Dock.pageDown = below > -dp(2);
+        // The player closing, the song bar comes out of the tab bar rather than along with the page.
+        if (jelly.tied()) songPin = slid - below;
+        if (!bar.isShown() || Dock.away(bar)) {
+            Dock.leaving = false;
+            return;
+        }
+        if (Math.abs(below) <= 2f && !rested) {
+            rested = true;
+            // Room for the album art above the page once the page sets off without it: already
+            // now, or it's cut off for a frame.
+            if (Settings.jellyMode() && page.getClipChildren()) {
+                page.setClipChildren(false);
+                unclipped = true;
+            }
+        }
+        if (!Dock.leaving && rested && below > dp(12)) {
+            // Only as a motion of Jelly mode's: without it the bar closes once the player is gone.
+            Dock.leaving = Jelly.allowed(page.getContext(), Settings.jellyMode());
+            if (!Dock.leaving) rested = false;
+        } else if (Dock.leaving && below < dp(6)) {
+            Dock.leaving = false;
+        }
+        if ((jelly.active() && !jelly.tied() || Dock.leaving) && Dock.pageDown) {
+            // To where the bar is now.
+            pin = songPin = slid - below;
+        }
     }
 
     /** The player is on screen (collapsed or open), not hidden below it. */
@@ -767,6 +873,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      * @param weight 1 while the player rests, 0 once it's open: how far towards the slot
      */
     private void alignArt(View mini, float weight) {
+        coverInPage.setEmpty();
         View a = art;
         if (a == null || a.getWidth() == 0 || mini.getWidth() == 0 || !(a.getParent() instanceof View)) return;
         float tx = a.getTranslationX(), ty = a.getTranslationY();
@@ -781,11 +888,16 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         float[] frame = offsetInPage(mini);
         float[] parent = offsetInPage((View) a.getParent());
         if (frame == null || parent == null) return;
-        float size = dp(ART_SIZE_DP);
+        DockJelly jelly = Dock.melting();
+        float rest = dp(ART_SIZE_DP), size = jelly == null ? rest : rest * jelly.coverScale();
         // Centred on the capsule (and the tab bar's pill beside it): the mini player's lower
         // part, below the glass's top inset.
         int inset = dp(Dock.TOP_INSET_DP);
         float[] slot = {frame[0] + dp(ART_PADDING_DP), frame[1] + inset + (mini.getHeight() - inset - size) / 2f};
+        if (jelly != null) {
+            slot[0] += (rest - size) / 2f;
+            slot[1] += pin;
+        }
 
         float w = a.getWidth(), h = a.getHeight();
         float px = a.getPivotX(), py = a.getPivotY();
@@ -799,6 +911,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         float width = ytW + (size - ytW) * weight;
         float height = ytH + (size - ytH) * weight;
 
+        // With the room for the ring around it, which grows along.
+        float ring = (Dock.WIDTH_DP - ART_SIZE_DP) / 2f / ART_SIZE_DP * width;
+        coverInPage.set(left - ring, top - ring, left + width + ring, top + height + ring);
+
         setSx = width / w;
         setSy = height / h;
         setTx = left - parent[0] - a.getLeft() - px * (1f - setSx);
@@ -808,6 +924,9 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         if (tx != setTx) a.setTranslationX(setTx);
         if (ty != setTy) a.setTranslationY(setTy);
     }
+
+    /** The cover as last placed with the ring's room around it, in the page's coordinates. */
+    private final RectF coverInPage = new RectF();
 
     /** Gives YouTube Music its own translation and scale back. */
     private void releaseArt() {
@@ -927,14 +1046,18 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         // bar's container, the chip's parent) to the capsule's right end.
         int width = Math.round(px) + page.getWidth() - capsuleRightInset - Dock.leftInset;
         ViewGroup.LayoutParams lp = chip.getLayoutParams();
-        if (lp != null && width > 0 && lp.width != width) {
+        int height = dp(NavbarStyle.miniPlayer().songHeightDp);
+        if (lp != null && width > 0 && (lp.width != width || lp.height != height)) {
             lp.width = width;
+            lp.height = height;
             chip.setLayoutParams(lp);
         }
         int w = chip.getWidth(), h = chip.getHeight();
         if (w == 0 || h == 0) return;
         float x = px + page.getWidth() - capsuleRightInset - w - chip.getLeft();
-        float y = py + capsuleTop - dp(CHIP_GAP_DP) - h - chip.getTop();
+        float y = py + songPin + capsuleTop - dp(CHIP_GAP_DP) - h - chip.getTop();
+        DockJelly jelly = Dock.melting();
+        ((MiniPlayerChip) chip).melt(jelly == null ? 1f : jelly.textAlpha(), jelly == null ? 0f : jelly.songOffset());
         if (chip.getTranslationX() != x) chip.setTranslationX(x);
         if (chip.getTranslationY() != y) chip.setTranslationY(y);
         chip.getLocationOnScreen(location);
@@ -1093,6 +1216,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         float w = Math.max(1, chipText.getWidth());
         chipText.setTranslationX(dx);
         chipText.setAlpha(Math.max(0f, 1f - Math.abs(dx) / (w * 0.6f)));
+        songJelly.swipe(dx);
     }
 
     /**
@@ -1100,6 +1224,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      * title goes back.
      */
     void endSwipe(float dx, float velocityX) {
+        songJelly.letGo();
         float w = Math.max(1, chipText.getWidth());
         float fling = 600 * density;
         int skip = 0;
@@ -1144,6 +1269,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
 
     /** Back to its place, as it was. */
     void settleTitle() {
+        songJelly.letGo();
         chipText.animate()
                 .translationX(0f)
                 .alpha(1f)

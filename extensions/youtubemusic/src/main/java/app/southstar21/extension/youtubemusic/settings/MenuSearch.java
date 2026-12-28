@@ -17,6 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.community.CommunityPatch;
+import app.southstar21.extension.shared.community.Reports;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.SpringSwitch;
@@ -25,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import app.southstar21.extension.shared.settings.Tr;
+import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
 
 /** The menu's search over every setting, and its page of results. */
 @SuppressWarnings("deprecation")
@@ -85,7 +88,9 @@ final class MenuSearch {
         }
     }
 
-    static final String RESTART_KEY = "app_restart", RESET_ALL_KEY = "app_reset_all";
+    static final String RESTART_KEY = "app_restart", RESET_ALL_KEY = "app_reset_all",
+            ABOUT_KEY = "app_about", COMMUNITY_KEY = "app_community", BUG_KEY = "app_bug", SUGGEST_KEY = "app_suggest",
+            REPORTS_KEY = "app_reports";
     static final String COMPAT_KEY = "app_compatibility";
     static final String RESTART_TITLE = "Restart YouTube Music", RESET_ALL_TITLE = "Reset all settings";
 
@@ -112,6 +117,15 @@ final class MenuSearch {
         }
         hits.add(new Hit(null, "App", Patches.MENU_BUTTON_SETTING));
         hits.add(new Hit(null, "Performance", Performance.LIGHTER_MENU));
+        if (CommunityPatch.isIncluded()) {
+            if (LiquidGlassNavBarPatch.isIncluded()) {
+                hits.add(new Hit(COMMUNITY_KEY, MenuHome.COMMUNITY, MenuHome.THEMES, "people"));
+            }
+            hits.add(new Hit(BUG_KEY, MenuHome.BUG, MenuHome.BUG_LINE, "bug"));
+            hits.add(new Hit(SUGGEST_KEY, MenuHome.SUGGEST, MenuHome.SUGGEST_LINE, "light"));
+            hits.add(new Hit(REPORTS_KEY, Reports.TITLE, Reports.LINE, "message"));
+        }
+        hits.add(new Hit(ABOUT_KEY, AboutPage.TITLE, AboutPage.LINE, "info"));
         hits.add(new Hit(RESTART_KEY, RESTART_TITLE, "Puts changes that wait for a restart into effect.", "restart"));
         if (!Patches.included().isEmpty()) {
             hits.add(new Hit(RESET_ALL_KEY, RESET_ALL_TITLE, "Every patch back to its defaults.", "reset"));
@@ -159,7 +173,7 @@ final class MenuSearch {
         ImageView x = new ImageView(activity);
         x.setImageDrawable(PatchIcons.line("close", p.sub, density, 18, 2.2f));
         clear.addView(x, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
-        clear.setContentDescription(Tr.t("Clear"));
+        clear.setContentDescription(Tr.t("Clear search"));
         // Cleared, the field is ready for the next words: focused, the keyboard up.
         clear.setOnClickListener(v -> {
             field.setText("");
@@ -292,7 +306,20 @@ final class MenuSearch {
         String shownTitle = Tr.t(hit.title);
         TextView title = Fluid.text(activity, shownTitle, 17, p.text, Fluid.REGULAR);
         title.setText(highlight(shownTitle, q));
-        labels.addView(title);
+        if (s != null && s.badge != null) {
+            LinearLayout titleRow = new LinearLayout(activity);
+            titleRow.setGravity(Gravity.CENTER_VERTICAL);
+            titleRow.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            badgeLp.setMarginStart(dp(8));
+            titleRow.addView(Fluid.badge(activity, p, s.badge), badgeLp);
+            labels.addView(titleRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            labels.addView(title);
+        }
         // The group, unless the title already says it ("Fade" over "Fade in" adds nothing): then the patch.
         boolean groupAdds = hit.group != null && !hit.title.toLowerCase(java.util.Locale.ROOT)
                 .contains(hit.group.toLowerCase(java.util.Locale.ROOT));

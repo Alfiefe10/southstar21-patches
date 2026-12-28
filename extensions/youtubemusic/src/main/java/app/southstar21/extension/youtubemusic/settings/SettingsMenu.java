@@ -22,10 +22,15 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.community.CommunityApp;
+import app.southstar21.extension.shared.community.CommunityPatch;
+import app.southstar21.extension.shared.community.Pages;
+import app.southstar21.extension.shared.community.Reports;
 import app.southstar21.extension.shared.settings.BottomSheet;
 import app.southstar21.extension.shared.settings.ColorMath;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.HeroView;
 import app.southstar21.extension.shared.settings.Motion;
 import app.southstar21.extension.shared.settings.RestartSplash;
 import app.southstar21.extension.shared.settings.SystemColors;
@@ -36,8 +41,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.shared.settings.Tr;
+import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 
 /**
  * Full-screen southstar21 Patches menu, built like the Instagram patches' menu: it grows out of the
@@ -145,6 +150,8 @@ public final class SettingsMenu {
             SettingsMenu open = current != null ? current.get() : null;
             if (open != null && open.activity == activity && !open.gone) return;
             Settings.init(activity);
+            CommunityApp.init(new MusicCommunity());
+            HeroView.lighterMenu(Performance.LIGHTER_MENU::get);
             SettingsMenu menu = new SettingsMenu(activity);
             current = new java.lang.ref.WeakReference<>(menu);
             if (source != null && source.isAttachedToWindow()) {
@@ -162,8 +169,30 @@ public final class SettingsMenu {
         }
     }
 
+    /** Opens the menu on the page of the theme {@code id}, for a link to it. */
+    public static void openTheme(Activity activity, String id) {
+        show(activity);
+        SettingsMenu menu = current != null ? current.get() : null;
+        if (menu != null) menu.showTheme(new android.os.Handler(android.os.Looper.getMainLooper()), id, 25);
+    }
+
+    /** Once the menu is up, which it is a moment after it's asked to open. */
+    private void showTheme(android.os.Handler handler, String id, int tries) {
+        handler.postDelayed(() -> {
+            if (gone || community() == null || !community().hasThemes()) return;
+            if (pages != null && pages.isAttachedToWindow() && !animating && !stack.isEmpty()) community().openLinked(id);
+            else if (tries > 0) showTheme(handler, id, tries - 1);
+        }, tries == 25 ? 450 : 120);
+    }
+
     /** The menu last opened, while it's on its way or open; weak, so it never keeps an Activity. */
     private static java.lang.ref.WeakReference<SettingsMenu> current;
+
+    /** Whether the menu is open: it covers the screen, so nothing under it needs to move. */
+    public static boolean isShowing() {
+        SettingsMenu open = current != null ? current.get() : null;
+        return open != null && open.dialog != null && open.dialog.isShowing();
+    }
     /** Closed, or never shown: a tap on the button may open a new menu. */
     private boolean gone;
 
@@ -181,6 +210,20 @@ public final class SettingsMenu {
         sheets = new MenuSheets(this);
         restart = new MenuRestart(this);
         undo = new MenuUndo(this);
+    }
+
+    private Pages community;
+
+    /** Community, its bug reports and suggestions, or null when this build doesn't have the patch for them. */
+    Pages community() {
+        if (!CommunityPatch.isIncluded()) return null;
+        if (community == null) community = MusicCommunity.pages(this);
+        return community;
+    }
+
+    Reports reports() {
+        Pages community = community();
+        return community != null ? community.reports : null;
     }
 
     // region Opening and closing
@@ -657,6 +700,12 @@ public final class SettingsMenu {
         if (!backQueued) return;
         backQueued = false;
         if (!closing) pop();
+    }
+
+    /** Another language picked: the page on top is built again in it, and the window turns to its direction. */
+    void languageChanged() {
+        Dims.turnToMenuDirection(root);
+        replaceTop();
     }
 
     /** Builds the page on top again in place, scrolled where it was, e.g. after a reset. */
@@ -1298,6 +1347,12 @@ public final class SettingsMenu {
             // wide as its content, and only the name gives way when that's too wide.
             titleRow.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (setting.badge != null) {
+                LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                badgeLp.setMarginStart(dp(8));
+                titleRow.addView(Fluid.badge(activity, p, setting.badge), badgeLp);
+            }
             if (!TextUtils.isEmpty(setting.help) && !(setting instanceof IntSetting)) {
                 titleRow.addView(helpButton(title, setting));
             }
@@ -1505,11 +1560,18 @@ public final class SettingsMenu {
         }
     }
 
-    /** The first sentence of a description, for the list. */
+    /** The first sentence of a description, for the list: of its translation, which is of all of it. */
     static String shortDescription(String d) {
-        if (TextUtils.isEmpty(d)) return null;
-        int end = d.indexOf(". ");
-        return end > 0 ? d.substring(0, end + 1) : d;
+        if (d == null || d.isEmpty()) return null;
+        for (int i = 1; i < d.length() - 1; i++) {
+            if (d.charAt(i + 1) == ' ' && endsSentence(d.charAt(i), d.charAt(i - 1))) return d.substring(0, i + 1);
+        }
+        return d;
+    }
+
+    /** A full stop, or Hindi's or Armenian's, which is often typed as a colon. */
+    private static boolean endsSentence(char c, char before) {
+        return c == '.' || c == '\u0964' || c == '\u0589' || c == ':' && before >= '\u0531' && before <= '\u0587';
     }
 
     int dp(float value) {

@@ -6,7 +6,7 @@ extension {
 val generateTranslations = tasks.register<TranslationsTask>("generateTranslations") {
     source.set(rootProject.layout.projectDirectory.dir("i18n"))
     withLanguages.set(true)
-    code.from("src/main/java", "../shared/src/main/java")
+    code.from("src/main/java", "../shared/src/main/java", "../shared/src/bar/java")
 }
 androidComponents {
     onVariants { variant ->
@@ -19,6 +19,9 @@ android {
 
     // The settings kit and glass helpers both apps use (extensions/shared), compiled into each.
     sourceSets["main"].java.srcDir("../shared/src/main/java")
+    // The navigation bar kit, for its garage (see GlassGarage), and its tests.
+    sourceSets["main"].java.srcDir("../shared/src/bar/java")
+    sourceSets["test"].java.srcDirs("../shared/src/barTest/java", "../shared/src/communityTest/java")
 
     buildFeatures {
         buildConfig = true

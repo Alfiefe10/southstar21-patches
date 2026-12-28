@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.BytecodePatchBuilder
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.southstar21.patches.youtubemusic.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.southstar21.patches.youtubemusic.shared.MusicActivityOnCreateFingerprint
 import app.southstar21.patches.youtubemusic.shared.MusicActivityWindowFocusFingerprint
@@ -14,11 +15,56 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val YOUTUBE_MUSIC_HOOKS_CLASS = "Lapp/southstar21/extension/youtubemusic/YouTubeMusicHooks;"
 
+/** Its settings pages: one flat list, and in newer versions one in groups, which the server picks. */
+private val SETTINGS_PAGES = listOf("settings_headers", "settings_headers_grouped")
+
+private const val SETTINGS_ENTRY_LAYOUT = "southstar21_settings_entry"
+
+/**
+ * The southstar21 Patches card at the top of YouTube Music's own Settings: a Preference with the
+ * extension's view as its layout, which opens the menu itself. A page that isn't there is left out,
+ * the button in the top bar opens the menu either way.
+ */
+private val settingsEntryPatch = resourcePatch {
+    execute {
+        get("res/layout").mkdirs()
+        get("res/layout/$SETTINGS_ENTRY_LAYOUT.xml").writeText(
+            """<?xml version="1.0" encoding="utf-8"?>
+            |<app.southstar21.extension.youtubemusic.settings.SettingsEntry
+            |    xmlns:android="http://schemas.android.com/apk/res/android"
+            |    android:layout_width="match_parent"
+            |    android:layout_height="wrap_content"
+            |    android:background="@android:color/transparent" />
+            |
+            """.trimMargin(),
+        )
+        SETTINGS_PAGES.map { "res/xml/$it.xml" }.filter { get(it).exists() }.forEach { page ->
+            document(page).use { document ->
+                val screen = document.documentElement
+                screen.insertBefore(
+                    document.createElement("Preference").apply {
+                        setAttribute("android:key", "southstar21_patches")
+                        setAttribute("android:layout", "@layout/$SETTINGS_ENTRY_LAYOUT")
+                        setAttribute("android:persistent", "false")
+                        // The card is the button, not the row around it.
+                        setAttribute("android:selectable", "false")
+                        // First whatever other patches put at the top.
+                        setAttribute("android:order", "-1")
+                    },
+                    screen.firstChild,
+                )
+            }
+        }
+    }
+}
+
 /**
  * Bundles the YouTube Music extension (extensions/youtubemusic) into the app and calls its
  * shared hook, which starts every included patch. Every YouTube Music patch depends on this.
  */
 val youTubeMusicSharedExtensionPatch = bytecodePatch {
+    dependsOn(settingsEntryPatch)
+
     extendWith("extensions/youtubemusic.mpe")
 
     execute {
