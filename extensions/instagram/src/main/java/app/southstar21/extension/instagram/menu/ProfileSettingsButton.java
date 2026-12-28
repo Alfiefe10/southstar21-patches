@@ -65,8 +65,10 @@ public final class ProfileSettingsButton extends View {
         buttons.addView(button, 0, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    /** The profile username's color, which Instagram also uses for the bar's icons. */
+    /** Look's color for the bar's icons, or the profile username's, which Instagram uses for them too. */
     private static int iconColor(Activity activity) {
+        int look = app.southstar21.extension.instagram.look.TopBarIcons.color(activity);
+        if (look != 0) return look;
         int titleId = activity.getResources().getIdentifier("action_bar_title", "id", "com.instagram.android");
         View title = titleId == 0 ? null : activity.findViewById(titleId);
         if (title instanceof TextView) return ((TextView) title).getCurrentTextColor();
