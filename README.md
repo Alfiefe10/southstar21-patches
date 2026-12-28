@@ -16,6 +16,10 @@
   <br>
   <!-- APP_BADGES_START -->
   <img alt="Instagram 460.0.0.45.74" src="https://img.shields.io/badge/460.0.0.45.74-0B0B0F?style=flat&labelColor=30363d&logo=instagram&logoColor=white">
+  <img alt="Pinterest 14.47.0" src="https://img.shields.io/badge/14.47.0-0B0B0F?style=flat&labelColor=30363d&logo=pinterest&logoColor=white">
+  <img alt="Reddit 2026.40.0" src="https://img.shields.io/badge/2026.40.0-0B0B0F?style=flat&labelColor=30363d&logo=reddit&logoColor=white">
+  <img alt="X 12.53.0-prod.01" src="https://img.shields.io/badge/12.53.0--prod.01-0B0B0F?style=flat&labelColor=30363d&logo=x&logoColor=white">
+  <img alt="YouTube 21.35.448" src="https://img.shields.io/badge/21.35.448-0B0B0F?style=flat&labelColor=30363d&logo=youtube&logoColor=white">
   <img alt="YouTube Music 9.35.54" src="https://img.shields.io/badge/9.35.54-0B0B0F?style=flat&labelColor=30363d&logo=youtubemusic&logoColor=white">
   <!-- APP_BADGES_END -->
 </p>
@@ -77,7 +81,7 @@ Reddit, X, YouTube and Pinterest get one patch each, and [Community](#community)
 ## Patches
 
 <!-- PATCHES_START -->
-**[v1.9.0-dev.6](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.0-dev.6)**, 20 patches. Click a patch for its settings and how it works.
+**[v1.9.0-dev.7](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.0-dev.7)**, 30 patches. Click a patch for its settings and how it works.
 
 <details open>
 <summary><b>Instagram</b>&nbsp;&nbsp;11 patches, 460.0.0.45.74</summary>
@@ -86,7 +90,7 @@ Reddit, X, YouTube and Pinterest get one patch each, and [Community](#community)
 | Patch | What it does | Selected |
 |-------|--------------|:--------:|
 | [Bypass signature check](#bypass-signature-check) | Stops Instagram rejecting apps by their signature, which a patched app no longer matches. | Yes |
-| [Community](#community) | Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
+| [Community](#community-instagram) | Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug or suggest a feature from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
 | [Conscious gate](#conscious-gate) | Gives the home feed, Reels, Explore, stories and post feeds a daily time budget. In the last 15 seconds they frost over and can only be scrolled, then a gate closes them until the next day. Messages, searching for people and profiles keep working. Off until you switch it on in the settings. | Yes |
 | [Disable Reels](#disable-reels) | Removes reels from the home feed and Explore, stops scrolling from one reel to the next, and can keep reels from opening at all. Each part is off until you switch it on in the settings. | Yes |
 | [Hide ads](#hide-ads) | Removes sponsored posts, stories and reels, and ad units in the home feed. Each part can be switched off in the settings. It can also hide the share sheet's group chat button. | Yes |
@@ -100,20 +104,66 @@ Reddit, X, YouTube and Pinterest get one patch each, and [Community](#community)
 </details>
 
 <details>
-<summary><b>YouTube Music</b>&nbsp;&nbsp;9 patches, 9.35.54, 9.51.51 (experimental)</summary>
+<summary><b>Pinterest</b>&nbsp;&nbsp;2 patches, 14.47.0</summary>
 <br>
 
 | Patch | What it does | Selected |
 |-------|--------------|:--------:|
+| [Community](#community-pinterest) | Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Pinterest account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
+| [Liquid Glass navigation bar](#liquid-glass-navigation-bar-pinterest) | Turns the bottom tab bar into a floating bar in one of three styles: Liquid Glass, Solid or Material 3 Expressive. Hold Home, or open southstar21 Patches in Pinterest's settings, to change it. | Yes |
+
+</details>
+
+<details>
+<summary><b>Reddit</b>&nbsp;&nbsp;2 patches, 2026.40.0</summary>
+<br>
+
+| Patch | What it does | Selected |
+|-------|--------------|:--------:|
+| [Community](#community-reddit) | Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Reddit account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
+| [Liquid Glass navigation bar](#liquid-glass-navigation-bar-reddit) | Reddit's navigation bar as a floating bar: Liquid Glass, Material 3 Expressive or Solid, each with a garage to tune it. Set it up under southstar21 Patches in Reddit's settings. | Yes |
+
+</details>
+
+<details>
+<summary><b>X</b>&nbsp;&nbsp;2 patches, 12.53.0-prod.01</summary>
+<br>
+
+| Patch | What it does | Selected |
+|-------|--------------|:--------:|
+| [Community](#community-x) | Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your X account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
+| [Liquid Glass navigation bar](#liquid-glass-navigation-bar-x) | Replaces X's bottom navigation bar with a floating one: Liquid Glass, Solid or Material 3 Expressive. | Yes |
+
+</details>
+
+<details>
+<summary><b>YouTube</b>&nbsp;&nbsp;2 patches, 21.35.448</summary>
+<br>
+
+| Patch | What it does | Selected |
+|-------|--------------|:--------:|
+| [Community](#community-youtube) | Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your YouTube account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
+| [Liquid Glass navigation bar](#liquid-glass-navigation-bar-youtube) | Turns the bottom tab bar into a floating bar the pages scroll behind: Solid, iOS 26 style Liquid Glass or Material 3 Expressive, picked in southstar21 Patches at the top of YouTube's settings. Requires Morphe Patches with MicroG support, applied together in Expert mode. | Yes |
+
+</details>
+
+<details>
+<summary><b>YouTube Music</b>&nbsp;&nbsp;11 patches, 9.35.54, 9.51.51 (experimental)</summary>
+<br>
+
+| Patch | What it does | Selected |
+|-------|--------------|:--------:|
+| [Community](#community-youtube-music) | Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your YouTube Music account is never used. The themes need the Liquid Glass navigation bar patch. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
+| [Custom logo](#custom-logo) | Changes the logo at the top of Home: another color, name or size, without the name, or hidden. Set it up in the southstar21 Patches menu, which a long press on the logo's spot still opens. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
 | [Disable dynamic player color](#disable-dynamic-player-color) | Keeps the full player's background one neutral color instead of changing with each song's album art, and the Up next sheet and the lyrics too if you like. Switch it on and pick the color (YouTube Music's default, black, dark grey or your own) in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
 | [Hide Ask Music button](#hide-ask-music-button) | Removes the Ask Music AI assistant button (the sparkle) from the top bar, the full player, the mini player, the video's fullscreen controls and the search bar, with its banner. It can be switched off again in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
 | [Hide Home background](#hide-home-background) | Removes the colored picture behind the top of Home, so it's plain black like the rest of the app. It can be switched off again in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
 | [Hide Home shelves](#hide-home-shelves) | Hides the Home shelves you pick by their title, like Forgotten favorites or Music videos for you, the speed dial if you like, and Premium's smart downloads prompts. Only Home is touched, and the titles are in the app's language, so changing the language lists them again. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
-| [Library tweaks](#library-tweaks) | Adds a Downloads tab to search, to find songs, albums and playlists among your downloads, offline too, and makes the Library open with the filter you last picked. Both can be switched off in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
+| [Library tweaks](#library-tweaks) | Adds a Downloads tab to search, to find songs, albums and playlists among your downloads, offline too, and makes the Library open with the filter you last picked. It can also hide your past searches and Liked songs. Each has its switch in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
 | [Liquid Glass navigation bar](#liquid-glass-navigation-bar-youtube-music) | Turns the bottom tab bar into floating iOS 26 style Liquid Glass with live background blur and edge refraction, with the mini player docked beside it as round album art with a progress ring, a glass playback bar above, and the content scrolling on behind them. Lightweight glass (the default, switchable to the full effect in the southstar21 Patches menu in the top bar) blurs on Android 14+ and gets a solid pill before that; the full effect adds refraction on Android 13+ and blur on Android 12+. Requires Morphe Patches with MicroG support, applied together in Expert mode. | Yes |
 | [List cover size](#list-cover-size) | Makes the covers on the left of songs in playlists bigger, and in the other lists built the same way, like the library's. Pick the size in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
 | [Notification tweaks](#notification-tweaks) | Puts the repeat button in the playback notification where the like button was (Android 13 and up), can leave the album art out of the notification and the lock screen, with a plain color in its place, and adds a live wallpaper that shows the album art on the lock screen. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
-| [Player tweaks](#player-tweaks) | Adds player options to the southstar21 Patches menu in the top bar: the buttons under the song with only their icons, without dislike or in your own order, hiding or resizing the album art in the player and the mini player, a thicker seek bar with bigger or bold times under it, fading songs in and out, the player staying open when you start a mix from it, and seeking from the mini player. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
+| [Player tweaks](#player-tweaks) | Adds player options to the southstar21 Patches menu in the top bar: the buttons under the song with only their icons, without dislike or in your own order, hiding or resizing the album art in the player and the mini player, the square album art where YouTube Music shows it full screen, a thicker or colored seek bar with bigger or bold times under it, playback speed, fading songs in and out, playing the last song when headphones connect or the app opens, the player staying open when you start a mix from it, and seeking from the mini player. Requires Morphe Patches with MicroG support, applied together in Expert mode. | No |
 
 </details>
 

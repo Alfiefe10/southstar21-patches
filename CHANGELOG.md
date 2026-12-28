@@ -1,3 +1,19 @@
+## [1.9.0-dev.7](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.6...v1.9.0-dev.7) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Instagram - Settings:** Sheets can't get stuck half way when touched while they close ([894482b](https://github.com/southstar21dev/southstar21-patches/commit/894482b77f27340940c9cd51c5e840db9949f9d1))
+* **Instagram:** Look colors the top bars' icons too, and videos that start or stop no longer crash the glass ([9c2cb7c](https://github.com/southstar21dev/southstar21-patches/commit/9c2cb7c5e32aa84c6cdedc306be9b6a19f2df8ae)), refs [#183](https://github.com/southstar21dev/southstar21-patches/issues/183) [#180](https://github.com/southstar21dev/southstar21-patches/issues/180)
+
+### ✨ New Features
+
+* **Instagram:** Jelly mode, glass play and mute buttons, quiet shared reels and suggestions ([fe28c5b](https://github.com/southstar21dev/southstar21-patches/commit/fe28c5b798856322890d9109c20c3e4d7dfbba39)), refs [#176](https://github.com/southstar21dev/southstar21-patches/issues/176) [#181](https://github.com/southstar21dev/southstar21-patches/issues/181)
+* **Pinterest - Navigation bar:** Floating navigation bar with Solid, Liquid Glass and Material 3 Expressive styles ([e4628ab](https://github.com/southstar21dev/southstar21-patches/commit/e4628ab14774e0d11b169734781a42a288e54c5c)), refs [#26](https://github.com/southstar21dev/southstar21-patches/issues/26)
+* **Reddit - Navigation bar:** Floating navigation bar with Solid, Liquid Glass and Material 3 Expressive styles ([0c10003](https://github.com/southstar21dev/southstar21-patches/commit/0c100032c9e16779b83ac56c80d54f97fbc8a593)), refs [#26](https://github.com/southstar21dev/southstar21-patches/issues/26)
+* **X - Navigation bar:** Floating navigation bar with Solid, Liquid Glass and Material 3 Expressive styles ([04d07f6](https://github.com/southstar21dev/southstar21-patches/commit/04d07f674786711491569ff60b0d1dbf9be1d2d0)), refs [#26](https://github.com/southstar21dev/southstar21-patches/issues/26)
+* **YouTube - Navigation bar:** Floating navigation bar with Solid, Liquid Glass and Material 3 Expressive styles ([7c69055](https://github.com/southstar21dev/southstar21-patches/commit/7c69055cfedc3dd8c6c0f7c5ada2afd9fea9e2ce)), refs [#26](https://github.com/southstar21dev/southstar21-patches/issues/26)
+* **YouTube Music:** Garage, jelly mode, Community, spinning album art and more player and library options ([2dbc88c](https://github.com/southstar21dev/southstar21-patches/commit/2dbc88c184a0afa9940a1e13dce0e974db31c8b2)), refs [#12](https://github.com/southstar21dev/southstar21-patches/issues/12) [#175](https://github.com/southstar21dev/southstar21-patches/issues/175) [#182](https://github.com/southstar21dev/southstar21-patches/issues/182)
+
 ## [1.9.0-dev.6](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-26)
 
 ### 🐛 Bug Fixes
