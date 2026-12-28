@@ -305,6 +305,17 @@ public final class Fluid {
             return material != null ? material.onPrimary : Color.WHITE;
         }
 
+        /** What {@link #onAccent} reads on. The accent itself is dimmed for white words in the dark. */
+        public int accentFill() {
+            return material != null ? material.primary : accent;
+        }
+
+        /** The accent for an icon on something white: {@link #accentFill} is pale in Expressive's dark. */
+        public int accentOnWhite() {
+            int fill = accentFill();
+            return contrast(Color.WHITE, fill) >= 2.6 ? fill : onAccent();
+        }
+
         /** Follows the system's dark theme, like the rest of the menu. */
         public static Palette of(Context context) {
             int mode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -328,12 +339,13 @@ public final class Fluid {
      * it's drawn.
      */
     public static void mirrorText(View root) {
-        if (!Dims.menuRtl(root.getContext())) return;
         boolean[] dirty = {true};
         ViewTreeObserver.OnGlobalLayoutListener laidOut = () -> dirty[0] = true;
         ViewTreeObserver.OnPreDrawListener walk = () -> {
             if (!dirty[0]) return true;
             dirty[0] = false;
+            // Asked each time: another language can be picked while the window is open.
+            if (!Dims.menuRtl(root.getContext())) return true;
             // A change asks for a layout: this frame is skipped, and the next one is drawn right.
             return !alignText(root);
         };
@@ -751,18 +763,23 @@ public final class Fluid {
         if (words instanceof LinearLayout) ((LinearLayout) words).addView(extra);
     }
 
-    /** The color of the "Beta" badge. */
+    /** The color of the {@link #badge}. */
     public static final int BETA = 0xFFE8590C;
 
-    /**
-     * The one "Beta" badge, wherever a beta is named (menu rows, page titles, sheets): orange
-     * words on a faint orange pill, the words lighter in the dark.
-     */
+    /** The "Beta" badge, wherever a beta is named (menu rows, page titles, sheets). */
     public static TextView betaBadge(Context context, Palette p) {
+        return badge(context, p, "Beta");
+    }
+
+    /**
+     * The one badge for what isn't finished yet, "Beta" or "EXPERIMENTAL": orange words on a
+     * faint orange pill, the words lighter in the dark.
+     */
+    public static TextView badge(Context context, Palette p, String words) {
         int ink = p.dark ? Color.rgb(Color.red(BETA) + (255 - Color.red(BETA)) * 35 / 100,
                 Color.green(BETA) + (255 - Color.green(BETA)) * 35 / 100,
                 Color.blue(BETA) + (255 - Color.blue(BETA)) * 35 / 100) : BETA;
-        TextView badge = text(context, "Beta", 12, ink, BOLD);
+        TextView badge = text(context, words, 12, ink, BOLD);
         badge.setLineSpacing(0, 1f);
         badge.setSingleLine(true);
         badge.setPadding(dp(context, 9), dp(context, 4), dp(context, 9), dp(context, 4));
@@ -1413,8 +1430,8 @@ public final class Fluid {
             float vw = vp.measureText(vt);
             // The name gives way to the value: cut with an ellipsis if they'd meet.
             float room = w - labelStart() - vw - 12 * density;
-            String shown = room > 0 ? TextUtils.ellipsize(label, new android.text.TextPaint(textPaint), room,
-                    TextUtils.TruncateAt.END).toString() : "";
+            String shown = room > 0 ? Dims.drawn(TextUtils.ellipsize(label, new android.text.TextPaint(textPaint), room,
+                    TextUtils.TruncateAt.END).toString()) : "";
             canvas.drawText(shown, rtl ? w - labelStart() - textPaint.measureText(shown) : labelStart(), base, textPaint);
             float vBase = lineMid - (vp.descent() + vp.ascent()) / 2f;
             canvas.drawText(vt, rtl ? 0 : w - vw, vBase, vp);
@@ -1666,7 +1683,7 @@ public final class Fluid {
                 if (wide > room && room > 0) textPaint.setTextSize(size * room / wide);
                 float base = h / 2f - (textPaint.descent() + textPaint.ascent()) / 2f;
                 float center = pad + (i + 0.5f) * cell;
-                canvas.drawText(labels[i], Dims.isRtl(this) ? w - center : center, base, textPaint);
+                canvas.drawText(Dims.drawn(labels[i]), Dims.isRtl(this) ? w - center : center, base, textPaint);
             }
         }
 
@@ -1702,7 +1719,7 @@ public final class Fluid {
                 textPaint.setTextSize(size);
                 float room = cell - 12 * density, wide = textPaint.measureText(labels[i]);
                 if (wide > room && room > 0) textPaint.setTextSize(size * room / wide);
-                canvas.drawText(labels[i], rect.centerX(), h / 2f - (textPaint.descent() + textPaint.ascent()) / 2f,
+                canvas.drawText(Dims.drawn(labels[i]), rect.centerX(), h / 2f - (textPaint.descent() + textPaint.ascent()) / 2f,
                         textPaint);
             }
         }

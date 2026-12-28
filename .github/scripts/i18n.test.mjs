@@ -28,6 +28,11 @@ test('text glued to a value is a piece, not a string', () => {
     assert.deepEqual(pieces(src), ['Show all ', ' more items']);
 });
 
+test('group headings and the names of looks are text', () => {
+    assert.deepEqual(texts('new SettingsGroup("Schedule", QUIET_HOURS)'), ['Schedule']);
+    assert.deepEqual(texts('PRESETS.put("Clear", preset(OPACITY, 16)); json.put("Clear", 1);'), ['Clear']);
+});
+
 test('logs, keys and comparisons are left out', () => {
     const src = `
         Log.e(TAG, "Menu didn't open", t);
@@ -71,6 +76,9 @@ test('names stay exactly as they are', async () => {
     assert.match(problem('The Liquid Glass bar', 'Der Liquid-Glass-navbar'), /Liquid Glass/);
     assert.match(problem("Piko's colors are used", 'Použijí se barvy Pika'), /Piko/);
     assert.equal(problem('Navigation bar', 'Navigation Bar'), null);
+    assert.match(problem("X's own bar", 'Twitter bar'), /"X"/);
+    assert.equal(problem("X's own bar", 'Barra de X'), null);
+    assert.equal(problem('EXTRA', 'mehr'), null);
     assert.match(problem('Navigation bar', 'Gezinme çubuğu'), /Navigation Bar/);
     assert.equal(problem('Navigation > Navigation bar', 'Navigation > Navigation bar'), null);
 });

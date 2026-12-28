@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const I18N = join(ROOT, 'i18n');
 const IG = 'extensions/instagram/src/main/java/app/southstar21/extension/instagram';
+/** An app whose menu and bar are the shared ones, with a little text of its own. */
+const app = name => `extensions/${name}/src/main/java/app/southstar21/extension/${name}`;
 const YTM = 'extensions/youtubemusic/src/main/java/app/southstar21/extension/youtubemusic';
 
 /** The menu and the pages, sheets and studios it opens. */
@@ -26,6 +28,9 @@ export const SOURCES = [
     `${IG}/menu`,
     `${IG}/settings`,
     `${IG}/community`,
+    // Community and its reports: one for every app. Its themes are in Instagram's.
+    'extensions/shared/src/main/java/app/southstar21/extension/shared/community',
+    'extensions/instagram/src/main/java/app/southstar21/extension/shared/community',
     `${IG}/look`,
     `${IG}/liquidglass`,
     `${IG}/mascot`,
@@ -44,6 +49,13 @@ export const SOURCES = [
     `${IG}/PatchRegistry.java`,
     // YouTube Music's menu, and its patches' settings and notes.
     YTM,
+    // The bar kit and the menu the other apps share, and what each adds to them.
+    'extensions/shared/src/bar/java/app/southstar21/extension/shared/bar',
+    'extensions/shared/src/menu/java/app/southstar21/extension/shared/menu',
+    app('pinterest'),
+    app('reddit'),
+    app('x'),
+    app('youtube'),
 ];
 
 /** Files in SOURCES with no menu text: report bodies (sent in English), shaders, file formats. */
@@ -74,7 +86,10 @@ const SKIP_CALLS = new Set([
 
 /** Setting constructors: their first argument is the preference key, the rest is text. */
 const KEYED = new Set(['BooleanSetting', 'IntSetting', 'ChoiceSetting', 'StringSetting', 'TimeSetting',
-    'ActionSetting', 'PatchSettings', 'SettingsGroup']);
+    'ActionSetting', 'PatchSettings']);
+
+/** The maps of ready-made looks, by name. */
+const LOOKS = new Set(['PRESETS', 'looks']);
 
 function javaFiles(path) {
     const abs = join(ROOT, path);
@@ -162,6 +177,7 @@ export function isText(s) {
     if (/^[a-z]+[A-Z][A-Za-z0-9]*$/.test(s)) return false;     // camelCase names
     if (/^[A-Z][a-z]+[A-Z][A-Za-z0-9]*$/.test(s)) return false; // ClassNames, and names like HushGram
     if (/^[A-Z0-9_]+$/.test(s) && s.length > 1 && /_/.test(s)) return false; // CONSTANT_NAMES
+    if (/^[A-Z]$/.test(s)) return false;                       // a letter: X, or a tag in a code
     if (/^L[\w/$]+;/.test(s)) return false;                    // type descriptors
     if (/^[A-Z0-9]{2,}$/.test(s) || /^X-/.test(s)) return false; // chunk names, headers
     if (/^[\w.$]+\.[A-Z]\w*$/.test(s)) return false;           // class names
@@ -193,7 +209,9 @@ export function extract(src) {
             // Tr.t("..."), Tr.f and Tr.n: always menu text, even a short word like "min".
             const tr = name && ['t', 'f', 'n'].includes(name) && prev2 && prev2.v === '.'
                 && toks[k - 3] && toks[k - 3].v === 'Tr';
-            calls.push({ name, arg: 0, tr });
+            // The ready-made looks: PRESETS.put("Clear", ...). Their names show under their tiles.
+            const look = name === 'put' && prev2 && prev2.v === '.' && toks[k - 3] && LOOKS.has(toks[k - 3].v);
+            calls.push({ name, arg: 0, tr, look });
             continue;
         }
         if (tk.t === 'p' && tk.v === ')') { calls.pop(); continue; }
@@ -210,7 +228,7 @@ export function extract(src) {
         const line = tk.line;
         k = j;
         const top = calls[calls.length - 1];
-        if (top && top.name && SKIP_CALLS.has(top.name) && !KEYED.has(top.name)) continue;
+        if (top && top.name && SKIP_CALLS.has(top.name) && !KEYED.has(top.name) && !(top.look && top.arg === 0)) continue;
         if (top && top.name && KEYED.has(top.name) && top.arg === 0) continue;
         if (before && before.t === 'word' && before.v === 'case') continue;
         if (before && before.v === '@') continue;
@@ -276,16 +294,19 @@ export function placeholders(s) {
 }
 
 /** Names that stay exactly as they are in every language. */
-export const NAMES = ['Liquid Glass', 'HushGram', 'Piko', 'Instagram', 'YouTube Music', 'Morphe', 'GitHub', 'Google',
-    'Android', 'iOS', 'Material', 'southstar21', 'Navigation Bar'];
+export const NAMES = ['Liquid Glass', 'HushGram', 'Piko', 'Instagram', 'YouTube Music', 'YouTube', 'Pinterest', 'Reddit', 'X',
+    'Morphe', 'GitHub', 'Google', 'Android', 'iOS', 'Material', 'southstar21', 'Navigation Bar'];
+
+/** Whether {@code text} has {@code name}. X only as a word of its own: EXTRA isn't the app. */
+const named = (text, name) => name.length > 1 ? text.includes(name) : new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`, 'u').test(text);
 
 /** What's wrong with {@code value} as a translation of {@code english}, or null. */
 export function problem(english, value) {
     if (!value) return null;
     // "Navigation bar" (our patch's name) is written Navigation Bar in every language.
-    const names = NAMES.filter(n => english.includes(n === 'Navigation Bar' ? 'Navigation bar' : n)
+    const names = NAMES.filter(n => named(english, n === 'Navigation Bar' ? 'Navigation bar' : n)
         && !(n === 'Navigation Bar' && english.includes('> Navigation bar')));
-    const lost = names.find(n => !value.includes(n));
+    const lost = names.find(n => !named(value, n));
     if (lost) return `"${lost}" must stay as it is`;
     if (placeholders(english) !== placeholders(value)) return `placeholders differ (${placeholders(english) || 'none'})`;
     if (/^\s/.test(english) !== /^\s/.test(value) || /\s$/.test(english) !== /\s$/.test(value)) {

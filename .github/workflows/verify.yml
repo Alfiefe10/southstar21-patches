@@ -1,6 +1,6 @@
 name: Verify patches
 
-# Patches every supported version of every app (Instagram, YouTube Music) with the same Morphe Patcher
+# Patches every supported version of every app (see APPS) with the same Morphe Patcher
 # that Morphe Manager uses, and fails if any of that app's patches doesn't apply, if an optional
 # hook that a patch leaves out when it doesn't match went missing on a build where it's expected
 # (.github/hooks, checked by .github/scripts/check_hooks.sh), or if a unit test fails. Runs before
@@ -42,17 +42,22 @@ env:
   # with _ for spaces. Its supported versions are the ones patches-list.json names for the package.
   # The optional last part says which Morphe Patches are applied along with ours, for apps whose
   # patches stop the build without them, as runs separated by +: a comma separated list of patch
-  # names applies only those (YouTube Music needs MicroG support), and default applies Morphe
+  # names applies only those (YouTube and YouTube Music need MicroG support), and default applies Morphe
   # Patches' default set, as most people patch it, so clashes with their hooks show up too.
+  # An empty one is a run with ours alone.
   APPS: >-
     instagram:com.instagram.android:Instagram
     youtubemusic:com.google.android.apps.youtube.music:YouTube_Music:MicroG_support+default
+    reddit:com.reddit.frontpage:Reddit:+default
+    x:com.twitter.android:X
+    youtube:com.google.android.youtube:YouTube:MicroG_support+default
+    pinterest:com.pinterest:Pinterest
 
 jobs:
   verify:
     name: Patch supported versions
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Check for test APKs
         id: apks
@@ -207,8 +212,8 @@ jobs:
             for apkm in "$RUNNER_TEMP/apks/$folder"/*.apk*; do
               # APKMirror names: <package>_<version>-<version code>_....apkm (or .apk), shown as "<version> (<code>)".
               name=$(basename "$apkm")
-              code=$(echo "$name" | sed -E 's/^[^_]+_[^-]+-([0-9]+).*/\1/')
-              version_name=$(echo "$name" | sed -E 's/^[^_]+_([^-]+)-.*/\1/')
+              code=$(echo "$name" | sed -E 's/^[^_]+_[^_]+-([0-9]+)[_.].*/\1/')
+              version_name=$(echo "$name" | sed -E 's/^[^_]+_([^_]+)-[0-9]+[_.].*/\1/')
               version="$version_name ($code)"
 
               for n in "${!runs[@]}"; do
