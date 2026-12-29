@@ -185,8 +185,10 @@ val xSettingsRowPatch = bytecodePatch {
 
 /**
  * The rows of X's sidebar are all drawn by two functions, one for each of its lists. Ours is drawn
- * by the same function as the row it belongs above, and becomes a part of that one, right after Compose has begun that row's group: before that, X drawing the row again by
- * itself would find something there that isn't its own.
+ * by the same function as the row it belongs above, and becomes a part of that one, right after Compose has decided
+ * that this row is drawn. Before the row has begun, X drawing it again by itself would find something there that
+ * isn't its own. Between the two, X skipping a row that hasn't changed would find something drawn already, and
+ * Compose stops the app for that. A skipped row keeps what it drew last, ours with it.
  */
 context(patchContext: BytecodePatchContext)
 private fun addToSidebar() {
@@ -277,8 +279,23 @@ private fun drawBySidebarRow(row: Method, icon: String, stub: String, begun: Str
                 it.opcode == Opcode.INVOKE_VIRTUAL && it.call?.returnType == COMPOSER && it.call?.parameterTypes?.map(CharSequence::toString) == listOf("I")
             }
             if (begin < 0) null.orChanged("the start of a row in X's sidebar")
+            // Whether Compose draws the row or skips it, and the jump to where it's skipped.
+            val composer = instructions[begin].call!!.definingClass
+            val decision = instructions.withIndex().filter { (at, one) ->
+                val call = one.call
+                at > begin && one.opcode == Opcode.INVOKE_VIRTUAL && call?.definingClass == composer && call.returnType == "Z" &&
+                    call.parameterTypes.map(CharSequence::toString) == listOf("I", "Z")
+            }.theOnly("decision to draw a row in X's sidebar").index
+            val drawn = instructions.getOrNull(decision + 1)
+            val skip = instructions.getOrNull(decision + 2)
+            if (drawn?.opcode != Opcode.MOVE_RESULT || skip?.opcode != Opcode.IF_EQZ ||
+                (drawn as OneRegisterInstruction).registerA != (skip as OneRegisterInstruction).registerA
+            ) {
+                null.orChanged("the way X skips a row in its sidebar")
+            }
+            val draws = decision + 3
             val firstOfThem = implementation!!.registerCount - types.size
-            val overwritten = instructions.take(begin + 1).any {
+            val overwritten = instructions.take(draws).any {
                 it.opcode.setsRegister() && it is OneRegisterInstruction && it.registerA >= firstOfThem
             }
             if (overwritten) null.orChanged("what a row in X's sidebar is given")
@@ -292,6 +309,8 @@ private fun drawBySidebarRow(row: Method, icon: String, stub: String, begun: Str
                 one is FiveRegisterInstruction && one.opcode == Opcode.INVOKE_DIRECT && one.call?.name == "<init>" &&
                     listOf(one.registerD, one.registerE, one.registerF, one.registerG).take(one.registerCount - 1).any { it in holdIcon }
             }.theOnly("picture of a row in X's sidebar")
+            // Ours goes in before it, so this place mustn't move.
+            if (made.index < draws) null.orChanged("where X draws the icon of a row in its sidebar")
             val making = made.value as FiveRegisterInstruction
             val held = listOf(making.registerD, making.registerE, making.registerF, making.registerG).first { it in holdIcon }
             val picture = making.registerC
@@ -312,7 +331,7 @@ private fun drawBySidebarRow(row: Method, icon: String, stub: String, begun: Str
             // One call for each: what the row is given isn't in registers next to each other, and none is free.
             val parameter = { type: String -> "p${types.indexOf(type)}".let { "$it .. $it" } }
             addInstructions(
-                begin + 1,
+                draws,
                 """
                     invoke-static/range { ${parameter(icon)} }, $SIDEBAR_ROW->icon(Ljava/lang/Object;)V
                     invoke-static/range { ${parameter(STRING)} }, $SIDEBAR_ROW->title(Ljava/lang/String;)V

@@ -60,7 +60,8 @@ public enum CardGuard {
         SharedPreferences file = file();
         LastRun.startOver(app, file);
         int ended = file.getInt(process, 0);
-        boolean crashed = ended != 0 && ended != Process.myPid() && LastRun.crashed(app, ended);
+        // The note stands for a moment only: where Android doesn't say how the run ended, it was a crash.
+        boolean crashed = ended != 0 && ended != Process.myPid() && LastRun.crashed(app, ended, true);
         int count = file.getInt(crashes, 0) + (crashed ? 1 : 0);
         if (ended != 0) file.edit().remove(process).putInt(crashes, count).commit();
         allowed = LastRun.allows(count, crashed);

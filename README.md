@@ -561,7 +561,7 @@ Glass bends what's behind it on Android 13 and newer. Android 12 gets the blur w
 
 ### Liquid Glass navigation bar (X)
 
-[The floating bar](#the-bar-in-reddit-x-youtube-and-pinterest) for X 12.53.0-prod.01, on Android 12L or newer. It needs no other patches.
+[The floating bar](#the-bar-in-reddit-x-youtube-and-pinterest) for X 12.53.0-prod.01, on Android 9 or newer. It needs no other patches.
 
 - **Where to set it up:** the southstar21 Patches card at the top of X's settings, or the row in its sidebar, right above *Settings and privacy* (above Piko's own row, if you patched Piko in and it has one there).
 - **Post button:** X's + button stands beside the bar, in the bar's style. *Post button in the bar* in the menu puts X's own back above it. On a very narrow screen it stays there by itself, so the tabs don't get too small.

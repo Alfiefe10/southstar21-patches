@@ -39,6 +39,13 @@ public class LastRunTest {
         assertFalse(LastRun.isCrash(ApplicationExitInfo.REASON_EXIT_SELF, SEEN, 0));
     }
 
+    /** On the JVM the Android version is 0, so this is what a phone before Android 11 gets. */
+    @Test
+    public void whereAndroidDoesntTellTheCallerDecides() {
+        assertFalse(LastRun.crashed(null, 1234, false));
+        assertTrue(LastRun.crashed(null, 1234, true));
+    }
+
     @Test
     public void oneCrashCostsOneStartAndTwoStay() {
         assertTrue(LastRun.allows(0, false));
