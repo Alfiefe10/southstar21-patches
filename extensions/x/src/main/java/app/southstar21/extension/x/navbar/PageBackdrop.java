@@ -2,6 +2,7 @@ package app.southstar21.extension.x.navbar;
 
 import android.graphics.Canvas;
 import android.graphics.RenderNode;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewParent;
 
@@ -134,6 +135,7 @@ final class PageBackdrop extends BarBackdrop {
     }
 
     private boolean drawPage(Canvas canvas) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false;
         if (areas == null || host == null || !canvas.isHardwareAccelerated()) return false;
         host.getLocationInWindow(at);
         page.getLocationInWindow(origin);

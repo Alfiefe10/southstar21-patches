@@ -62,8 +62,9 @@ public final class SidebarRow {
     private static Object bigIcon, smallIcon;
 
     /**
-     * X has just begun with a row of its sidebar. Ours becomes a part of that row, before what X draws of it:
-     * that way it's there each time X composes the row, also when it does so on its own.
+     * X is about to draw a row of its sidebar, and Compose won't skip it. Ours becomes a part of that row, before
+     * what X draws of it: that way it's there each time X composes the row, also when it does so on its own, and
+     * stays with the row when Compose skips it.
      */
     private static void begun(Object composer, boolean big) {
         Object ours, sizes = metrics;

@@ -3,6 +3,7 @@ package app.southstar21.extension.x.navbar;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewParent;
@@ -176,7 +177,8 @@ final class BarPlace extends LinearLayout implements ViewTreeObserver.OnPreDrawL
         // The same object until something about them changes.
         if (now != insets) {
             insets = now;
-            nav = now == null ? 0 : now.getInsets(WindowInsets.Type.navigationBars()).bottom;
+            nav = now == null ? 0 : Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? now.getInsets(WindowInsets.Type.navigationBars()).bottom : now.getStableInsetBottom();
         }
         return nav;
     }

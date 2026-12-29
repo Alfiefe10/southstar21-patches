@@ -1,11 +1,11 @@
 package app.southstar21.extension.x.navbar;
 
-import android.annotation.TargetApi;
 import android.app.ActivityManager;
 import android.app.ActivityManager.RunningAppProcessInfo;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
@@ -20,7 +20,8 @@ import app.southstar21.extension.x.XHooks;
  * X's bar back; one in X's or Android's code, set off by our view, takes the app with it. So a run with
  * our bar is noted on disk, and the next start looks at how it ended: after a crash that start has X's own
  * bar, and after a second one, with no good while in between, X's stays until the user wants ours again
- * or installs the app anew, which may well be with what broke repaired.
+ * or installs the app anew, which may well be with what broke repaired. Before Android 11 there's no telling a crash
+ * from the app being closed, so our bar stays up there.
  */
 public final class LastRun {
     private static final String FILE = "southstar21_bar", PROCESS = "process_with_our_bar", CRASHES = "crashes",
@@ -45,7 +46,8 @@ public final class LastRun {
         SharedPreferences file = file(context);
         startOver(context, file);
         int process = file.getInt(PROCESS, 0);
-        boolean crashed = process != 0 && process != elsewhere && process != Process.myPid() && crashed(context, process);
+        boolean crashed = process != 0 && process != elsewhere && process != Process.myPid()
+                && crashed(context, process, false);
         int crashes = file.getInt(CRASHES, 0) + (crashed ? 1 : 0);
         file.edit().remove(PROCESS).putInt(CRASHES, crashes).commit();
         line = allows(crashes, crashed) ? null : crashes >= MOST_CRASHES
@@ -89,8 +91,13 @@ public final class LastRun {
         file(context).edit().remove(PROCESS).putInt(CRASHES, 0).apply();
     }
 
-    @TargetApi(30) // X runs from Android 12L.
-    public static boolean crashed(Context context, int process) {
+    /**
+     * Whether {@code process} ended with something broken.
+     *
+     * @param untold the answer before Android 11, which doesn't tell how an app ended
+     */
+    public static boolean crashed(Context context, int process, boolean untold) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return untold;
         List<ApplicationExitInfo> ends = context.getSystemService(ActivityManager.class)
                 .getHistoricalProcessExitReasons(null, process, 1);
         if (ends.isEmpty()) return isCrash(UNKNOWN, 0, 0);
@@ -99,7 +106,6 @@ public final class LastRun {
     }
 
     /** Whether an end means something broke. Android or the user closing the app doesn't. */
-    @TargetApi(30)
     static boolean isCrash(int reason, int importance, int status) {
         switch (reason) {
             case ApplicationExitInfo.REASON_EXIT_SELF:

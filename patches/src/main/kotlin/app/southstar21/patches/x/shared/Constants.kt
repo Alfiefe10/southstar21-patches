@@ -17,8 +17,9 @@ object Constants {
             // of hooking something that only looks the same, so there's no "any version" target.
             AppTarget(
                 version = "12.53.0-prod.01",
-                // Android 12L.
-                minSdk = 32,
+                // Android 9. APKMirror has this version in two bundles with the same code: one runs from
+                // Android 9, the other one from Android 12L.
+                minSdk = 28,
             ),
         ),
     )
