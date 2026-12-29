@@ -38,7 +38,7 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
-    // A report (see lint.yml), never a reason to stop a build.
+    // A report (see java-lint.yml), never a reason to stop a build.
     lint {
         abortOnError = false
     }

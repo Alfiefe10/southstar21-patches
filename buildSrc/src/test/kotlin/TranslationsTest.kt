@@ -30,6 +30,14 @@ class TranslationsTest {
     }
 
     @Test
+    fun onlyTheAppsOwnTextsAreUsed() {
+        val code = """a("Off"); b("One long " +
+            "text"); c("Say \"hi\""); d("Caf\u00e9");"""
+        val keys = listOf("Off", "One long text", "Say \"hi\"", "Café", "Another app's")
+        assertEquals(keys.dropLast(1).toSet(), usedIn(code, keys))
+    }
+
+    @Test
     fun sourceKeepsEveryCharacterEscaped() {
         val src = trDataSource(listOf(Language("tr", "Türkçe", mapOf("A \"quote\"" to "Bir\n\"alıntı\""))))
         assertTrue(src.contains("""static final String[] CODES = {"tr"};"""))

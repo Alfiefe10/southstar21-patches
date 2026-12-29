@@ -2,6 +2,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFiles
@@ -17,6 +18,7 @@ import java.io.File
  * keeps only those its own [code] has, so one app doesn't carry the other's. Without [withLanguages] it
  * is an empty table.
  */
+@CacheableTask
 abstract class TranslationsTask : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -41,32 +43,25 @@ abstract class TranslationsTask : DefaultTask() {
         file.parentFile.mkdirs()
         val all = if (withLanguages.get()) readLanguages(source.get().asFile) { logger.warn(it) } else emptyList()
         val text = code.asFileTree.matching { include("**/*.java") }.files.joinToString("\n") { it.readText() }
-        val languages = all.map { lang -> Language(lang.code, lang.name, lang.table.filterKeys { usedIn(text, it) }) }
+        // Looked up once for each text, not for each language: the sources are several MB.
+        val used = usedIn(text, all.flatMapTo(LinkedHashSet()) { it.table.keys })
+        val languages = all.map { lang -> Language(lang.code, lang.name, lang.table.filterKeys { it in used }) }
         file.writeText(trDataSource(languages))
     }
 }
 
 /**
- * Whether [key] is text in [code] (Java sources): as a literal, or literals joined with +. A key found
+ * Those of [keys] that are text in [code] (Java sources): as a literal, or literals joined with +. A key found
  * nowhere is another app's. Finding a key that isn't used only costs a little room.
  */
-fun usedIn(code: String, key: String): Boolean {
-    val body = javaLiteral(key).removeSurrounding("\"")
-    return joined(code).contains(body)
+fun usedIn(code: String, keys: Collection<String>): Set<String> {
+    val text = joined(code)
+    return keys.filterTo(LinkedHashSet()) { javaLiteral(it).removeSurrounding("\"") in text }
 }
 
-private var joinedFor: String? = null
-private var joinedText = ""
-
-/** [code] with "a" + "b" joined into "ab" and \uXXXX escapes read, as javac sees the literals. Kept for the last [code]. */
-private fun joined(code: String): String {
-    if (joinedFor !== code) {
-        joinedText = Regex("""\\u([0-9a-fA-F]{4})""").replace(Regex(""""\s*\+\s*"""").replace(code, "")) {
-            it.groupValues[1].toInt(16).toChar().toString()
-        }
-        joinedFor = code
-    }
-    return joinedText
+/** [code] with "a" + "b" joined into "ab" and \uXXXX escapes read, as javac sees the literals. */
+private fun joined(code: String): String = Regex("""\\u([0-9a-fA-F]{4})""").replace(Regex(""""\s*\+\s*"""").replace(code, "")) {
+    it.groupValues[1].toInt(16).toChar().toString()
 }
 
 /** One translation: its code, its name in itself, and English to translated text. */
