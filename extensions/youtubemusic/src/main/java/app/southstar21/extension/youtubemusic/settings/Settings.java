@@ -21,6 +21,10 @@ public final class Settings {
     private static final String KEY_SONG_SPEEDS = "player_song_speeds";
     private static final String KEY_HIDDEN_SHELVES = "home_hidden_shelves";
     private static final String KEY_SEEN_SHELVES = "home_seen_shelves";
+    /** What is kept here that isn't a setting, for Morphe Patches' export to leave out. */
+    public static final java.util.Set<String> NOT_SETTINGS = java.util.Collections.unmodifiableSet(
+            new java.util.HashSet<>(java.util.Arrays.asList(KEY_WELCOME_SHOWN, KEY_LIBRARY_CHIP,
+                    KEY_LIBRARY_CHIP_LABEL, KEY_SONG_SPEEDS, KEY_SEEN_SHELVES)));
     /** How many shelf titles the menu remembers having seen. */
     private static final int SEEN_SHELVES_MAX = 40;
 

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.util.Log;
 
 import app.southstar21.extension.shared.community.ThemeLinks;
+import app.southstar21.extension.shared.compat.MorpheExport;
 import app.southstar21.extension.youtubemusic.askmusic.HideAskMusicPatch;
 import app.southstar21.extension.youtubemusic.compat.Compatibility;
 import app.southstar21.extension.youtubemusic.home.HomeBackgroundPatch;
@@ -83,6 +84,8 @@ public final class YouTubeMusicHooks {
         if (glass) start("Theme links", () -> ThemeLinks.follow(activity, SettingsMenu::openTheme)); // i18n: skip
         // A toast when one of Morphe Patches' settings that break these patches comes on.
         start("Compatibility", () -> Compatibility.onFocus(activity));
+        start("Settings export", () -> MorpheExport.start( // i18n: skip
+                "app.morphe.extension.music.settings.Settings", Settings.preferences(), Settings.NOT_SETTINGS));
     }
 
     private static void start(String name, Runnable start) {

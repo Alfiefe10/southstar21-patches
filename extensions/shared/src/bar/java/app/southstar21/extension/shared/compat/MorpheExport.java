@@ -1,0 +1,95 @@
+package app.southstar21.extension.shared.compat;
+
+import android.content.SharedPreferences;
+import android.util.Log;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Puts this menu's settings in Morphe Patches' settings export, so their export, import and auto-export
+ * carry both. Morphe exports every setting object that exists: this makes one more, a text holding ours
+ * (see {@link SettingsText}), and keeps it in step. Never throws; without Morphe Patches it does nothing.
+ */
+public final class MorpheExport {
+    private static final String TAG = "southstar21";
+    private static final String KEY = "southstar21_patches";
+    private static final String SHARED = "app.morphe.extension.shared.settings.";
+
+    /** Held here, because SharedPreferences only holds listeners weakly. */
+    private static SharedPreferences.OnSharedPreferenceChangeListener listener;
+    private static boolean started;
+
+    private MorpheExport() {
+    }
+
+    /**
+     * Call once Morphe Patches' own classes are ready, so not before the main screen is there.
+     *
+     * @param settingsClass their settings for this app, which registers every one of them
+     * @param ours          the preferences this menu's settings are in
+     * @param leftOut       keys in them that aren't settings, e.g. what was seen
+     */
+    public static synchronized void start(String settingsClass, SharedPreferences ours, Set<String> leftOut) {
+        if (started || ours == null) return;
+        started = true;
+        try {
+            ClassLoader loader = MorpheExport.class.getClassLoader();
+            Class.forName(settingsClass, true, loader);
+            Class<?> setting = Class.forName(SHARED + "Setting", true, loader);
+            Class<?> callback = Class.forName(SHARED + "Setting$ImportExportCallback", true, loader);
+            Method get = setting.getMethod("get");
+            Method save = setting.getMethod("save", Object.class);
+            // Needs a restart: the settings are read into memory as the app starts.
+            Object text = Class.forName(SHARED + "StringSetting", true, loader)
+                    .getConstructor(String.class, String.class, boolean.class).newInstance(KEY, "", true);
+
+            setting.getMethod("addImportExportCallback", callback).invoke(null,
+                    Proxy.newProxyInstance(loader, new Class<?>[]{callback}, (proxy, method, args) -> {
+                        if (method.getName().equals("settingsImported")) {
+                            imported((String) get.invoke(text), ours, leftOut);
+                            save(save, text, ours, leftOut);
+                        }
+                        return null;
+                    }));
+
+            // Emptied first, so that Morphe sees a change: an auto-export may have run before this.
+            setting.getMethod("resetToDefault").invoke(text);
+            save(save, text, ours, leftOut);
+            listener = (prefs, key) -> save(save, text, ours, leftOut);
+            ours.registerOnSharedPreferenceChangeListener(listener);
+        } catch (ClassNotFoundException e) {
+            // No Morphe Patches in this app.
+        } catch (Throwable t) {
+            Log.w(TAG, "The settings can't be added to Morphe Patches' export", t);
+        }
+    }
+
+    private static void save(Method save, Object text, SharedPreferences ours, Set<String> leftOut) {
+        try {
+            save.invoke(text, SettingsText.write(ours.getAll(), leftOut));
+        } catch (Throwable t) {
+            Log.w(TAG, "Morphe Patches' export couldn't be updated", t);
+        }
+    }
+
+    /** Puts the imported settings in place of ours. An export from before this has none: ours stay. */
+    static void imported(String text, SharedPreferences ours, Set<String> leftOut) {
+        Map<String, Object> values = SettingsText.read(text, leftOut);
+        if (values == null) return;
+        SharedPreferences.Editor editor = ours.edit();
+        for (String key : SettingsText.settings(ours.getAll(), leftOut).keySet()) {
+            if (!values.containsKey(key)) editor.remove(key);
+        }
+        for (Map.Entry<String, Object> entry : values.entrySet()) {
+            Object value = entry.getValue();
+            if (value instanceof Boolean) editor.putBoolean(entry.getKey(), (Boolean) value);
+            else if (value instanceof Integer) editor.putInt(entry.getKey(), (Integer) value);
+            else editor.putString(entry.getKey(), (String) value);
+        }
+        // Written now: the app may be restarted right after an import.
+        editor.commit();
+    }
+}
