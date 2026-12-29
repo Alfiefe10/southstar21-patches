@@ -1,10 +1,11 @@
 name: Release
 
 on:
+  # Pre-releases from dev are started by hand. A push to dev starts nothing here: ci.yml has built and
+  # tested what was merged, and the release verifies all of it before it publishes anything.
   workflow_dispatch:
   push:
     branches:
-      - dev
       - main
     # Changes that can't alter the patches. Other branches are built by ci.yml.
     paths-ignore:
@@ -18,6 +19,7 @@ on:
       - '.github/dependabot.yml'
       - '.github/workflows/ci.yml'
       - '.github/workflows/commits.yml'
+      - '.github/workflows/java-lint.yml'
       - '.github/workflows/lint.yml'
       - '.github/workflows/open_pull_request.yml'
 

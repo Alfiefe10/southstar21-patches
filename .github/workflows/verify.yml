@@ -94,7 +94,7 @@ jobs:
         # Also writes patches-list.json, which names every patch and the app versions it supports.
         run: ./gradlew generatePatchesList --no-daemon
 
-      # The same tests ci.yml runs on other branches: dev and main are only checked here.
+      # The same tests ci.yml runs on other branches: dev and main are only checked here, at a release.
       - name: Run the unit tests
         if: steps.apks.outputs.available == 'true'
         env:
