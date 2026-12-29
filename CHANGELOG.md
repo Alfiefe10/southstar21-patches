@@ -1,3 +1,9 @@
+## [1.9.0-dev.8](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.7...v1.9.0-dev.8) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* **X:** X no longer crashes when it refreshes its sidebar, and runs from Android 9 ([056cee5](https://github.com/southstar21dev/southstar21-patches/commit/056cee51c71d81bc8f4798027a580b88915faa1b)), refs [#187](https://github.com/southstar21dev/southstar21-patches/issues/187)
+
 ## [1.9.0-dev.7](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.6...v1.9.0-dev.7) (2026-12-28)
 
 ### 🐛 Bug Fixes

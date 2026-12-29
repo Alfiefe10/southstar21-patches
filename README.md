@@ -81,7 +81,7 @@ Reddit, X, YouTube and Pinterest get one patch each, and [Community](#community)
 ## Patches
 
 <!-- PATCHES_START -->
-**[v1.9.0-dev.7](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.0-dev.7)**, 30 patches. Click a patch for its settings and how it works.
+**[v1.9.0-dev.8](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.0-dev.8)**, 30 patches. Click a patch for its settings and how it works.
 
 <details open>
 <summary><b>Instagram</b>&nbsp;&nbsp;11 patches, 460.0.0.45.74</summary>
