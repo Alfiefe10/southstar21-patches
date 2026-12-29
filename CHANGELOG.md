@@ -1,3 +1,5 @@
+## [1.9.1](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0...v1.9.1) (2026-12-29)
+
 ## [1.9.0](https://github.com/southstar21dev/southstar21-patches/compare/v1.8.0...v1.9.0) (2026-12-29)
 
 ### 🐛 Bug Fixes

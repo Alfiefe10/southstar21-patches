@@ -149,7 +149,7 @@ A page for every patch and a search over all of the settings, in 34 languages. T
 ## Patches
 
 <!-- PATCHES_START -->
-**[v1.9.0](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.0)**, 30 patches. Click a patch for its settings and how it works.
+**[v1.9.1](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.1)**, 30 patches. Click a patch for its settings and how it works.
 
 <details>
 <summary><b>Instagram</b>&nbsp;&nbsp;11 patches, 460.0.0.45.74</summary>
