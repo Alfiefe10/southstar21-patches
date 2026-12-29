@@ -118,6 +118,14 @@ jobs:
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
         run: ./gradlew generatePatchesList :buildSrc:test test --no-daemon
 
+      # What Morphe Manager needs and the Morphe CLI below doesn't miss.
+      - name: Check the bundle's Android code
+        run: |
+          for bundle in patches/build/libs/patches-*.mpp; do
+            case "$bundle" in *-sources.mpp|*-javadoc.mpp) continue ;; esac
+            .github/scripts/check_bundle.sh "$bundle"
+          done
+
       # The bundle that is patched with below, and published when this is a release.
       - name: Save the bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
