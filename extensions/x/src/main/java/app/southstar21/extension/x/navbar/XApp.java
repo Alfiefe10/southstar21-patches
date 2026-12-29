@@ -115,7 +115,7 @@ public final class XApp extends BarApp {
 
     @Override
     public BarSide previewSide(Activity activity) {
-        return PostButton.preview(activity, seen);
+        return PostButton.preview(activity);
     }
 
     @Override

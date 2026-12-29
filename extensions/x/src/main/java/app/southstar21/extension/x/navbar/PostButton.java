@@ -14,6 +14,7 @@ import java.util.WeakHashMap;
 import app.southstar21.extension.shared.bar.BarIcon;
 import app.southstar21.extension.shared.bar.BarSide;
 import app.southstar21.extension.shared.bar.BooleanSetting;
+import app.southstar21.extension.shared.bar.SideLook;
 import app.southstar21.extension.x.Safe;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
@@ -61,6 +62,8 @@ public final class PostButton {
     private static Object state;
     /** Another, with how much of the page's width our bar's view leaves to X's button: see {@link BarPlace}. */
     private static Object free;
+    /** Another, with the {@link SideLook} X's own floating buttons have, or null for X's colors. */
+    private static Object look;
     private static final Map<Object, WeakReference<ButtonAnchor>> ANCHORS = new WeakHashMap<>();
 
     /** How many of X's buttons are on the page, and whether X shows them now. */
@@ -76,6 +79,23 @@ public final class PostButton {
     static void start() {
         state = Bridge.newState(null);
         free = Bridge.newState(0);
+        look = Bridge.newState(null);
+    }
+
+    /** Gives X's own buttons, wherever ours isn't in their place, the colors the bar has now. */
+    static void dress(Context context) {
+        if (look == null) return;
+        SideLook now = SideLook.now(context, XApp.INSTANCE.dark(context));
+        if (!now.equals(Bridge.readState(look))) Bridge.writeState(look, now);
+    }
+
+    static void undress() {
+        if (look != null) Bridge.writeState(look, null);
+    }
+
+    /** Read while X composes a button, which is composed again for another one. Null for X's own. */
+    static SideLook look() {
+        return look == null ? null : (SideLook) Bridge.readState(look);
     }
 
     static Spot spot() {
@@ -170,30 +190,24 @@ public final class PostButton {
 
     /** X's button as our bar shows it. */
     static final class Look {
-        private int shownIcon, shownColor, shownInk;
+        private int shownIcon;
         private BarSide side;
 
         /** @return the button for what's on the page now, the same one while nothing about it changed; null for none */
-        BarSide now(Context context, BarState state) {
-            if (state == null || !there()) return null;
-            return of(context, state, icon);
+        BarSide now(Context context) {
+            return there() ? of(context, icon) : null;
         }
 
-        private BarSide of(Context context, BarState state, int id) {
-            if (side != null && shownIcon == id && shownColor == state.brand && shownInk == state.onBrand) return side;
-            if (side == null || shownIcon != id) art = BarIcon.resource(context, id, 0);
+        private BarSide of(Context context, int id) {
+            if (side != null && shownIcon == id) return side;
             shownIcon = id;
-            shownColor = state.brand;
-            shownInk = state.onBrand;
-            return side = new BarSide(art, state.brand, state.onBrand);
+            return side = new BarSide(BarIcon.resource(context, id, 0));
         }
-
-        private BarIcon art;
     }
 
     /** For the previews: the icon last seen, once there was one. */
-    static BarSide preview(Context context, BarState state) {
-        return state == null || icon == 0 || !IN_BAR.get() ? null : new Look().of(context, state, icon);
+    static BarSide preview(Context context) {
+        return icon == 0 || !IN_BAR.get() ? null : new Look().of(context, icon);
     }
 
     // region Where it is

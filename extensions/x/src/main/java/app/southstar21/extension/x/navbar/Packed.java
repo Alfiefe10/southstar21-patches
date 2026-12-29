@@ -10,6 +10,10 @@ public final class Packed {
         return (int) (color >>> 32);
     }
 
+    static long color(int argb) {
+        return (long) argb << 32;
+    }
+
     static float x(long offset) {
         return Float.intBitsToFloat((int) (offset >>> 32));
     }

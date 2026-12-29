@@ -155,10 +155,10 @@ final class GlassDrawable extends Drawable {
     private static final int SHAPES = 4;
 
     /**
-     * The same glass around the bar and the button beside it ({@link SideButton}), which takes its color. Made of
-     * the shader above, so the two never differ: it asks for another shape, and mixes the color in.
+     * The same glass around the bar and the button beside it ({@link SideButton}). Made of the shader above, so
+     * the two never differ: it only asks for another shape.
      */
-    private static final String GLASS_SHADER_BESIDE = swap(swap(swap(swap(GLASS_SHADER,
+    private static final String GLASS_SHADER_BESIDE = swap(swap(GLASS_SHADER,
             // Only the rim bends and shines: further in, which way it faces makes no difference.
             "  float2 n = float2(\n", "  float2 n = float2(0.0, 1.0);\n  if (d > -bezel) n = float2(\n"), // i18n: skip
             GlassShaders.SD_ROUND_RECT,
@@ -171,16 +171,7 @@ final class GlassDrawable extends Drawable {
                     + "  float round = min(one.z, one.w) * (1.0 - (p.x * apart.y < apart.x * apart.y ? gooFlat[0] : gooFlat[1]));\n"
                     + "  float2 q = abs(p - one.xy) - one.zw + round;\n"
                     + "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - round;\n"
-                    + "}\n"
-                    + "uniform half4 sideColor;\n"      // rgb + how much of it there is
-                    + "uniform float4 sidePlace;\n"),   // middle, all of the color up to z, none past w
-            "  half amount = tint.a * (1.0 - edgeClear * clearing * clearing);\n",
-            "  half amount = tint.a * (1.0 - edgeClear * clearing * clearing);\n"
-                    + "  half side = sideColor.a * half(1.0 - smoothstep(sidePlace.z, sidePlace.w, distance(p, sidePlace.xy)));\n"
-                    // Its color has to be told from any page, however clear the glass is set.
-                    + "  amount = mix(amount, max(amount, 0.92 - 0.3 * edgeClear * clearing * clearing), side);\n"
-                    + "  half3 body = mix(tint.rgb, sideColor.rgb, side);\n"),
-            "col.rgb = mix(col.rgb, tint.rgb * w, amount);", "col.rgb = mix(col.rgb, body * w, amount);"); // i18n: skip
+                    + "}\n");
 
     private static String swap(String in, String one, String other) {
         if (!in.contains(one)) throw new IllegalStateException("The glass has no such line");
@@ -453,7 +444,7 @@ final class GlassDrawable extends Drawable {
         pill.set(full);
         if (capsule != null && !capsule.expressive().bounds().isEmpty()) {
             pill.set(capsule.expressive().bounds());
-            if (side != null) side.place(pill, pill, 1f, SideButton.expressiveRound());
+            if (side != null) side.place(pill, pill, 1f, SideButton.expressiveRound(style.expressiveLook.corners));
             return pill;
         }
         if (minimize > 0f) {
@@ -554,6 +545,7 @@ final class GlassDrawable extends Drawable {
         beside = side != null && side.shown() != null;
         area = pill;
         if (beside) {
+            side.dress(materialColor(255), SideLook.ink(dark));
             Rect b = getBounds();
             side.shape(pill, radius, axis(), (b.width() - insetLeft - insetRight) * currentScale());
             area = side.area;
@@ -593,17 +585,10 @@ final class GlassDrawable extends Drawable {
         drawSide(canvas);
     }
 
-    /** The bar in {@code paint}, and the button beside it in its own color. */
+    /** The bar and the button beside it in {@code paint}. */
     private void fill(Canvas canvas, float radius, Paint paint) {
-        if (!beside) {
-            canvas.drawRoundRect(pill, radius, radius, paint);
-            return;
-        }
-        side.draw(canvas, pill, radius, 0f, paint);
-        if (!side.joins()) return;
-        Paint own = side.paint(Math.max(0xD9, paint.getAlpha()));
-        if (side.necks()) side.draw(canvas, pill, radius, 0f, own);
-        else side.button(canvas, 0f, own);
+        if (beside) side.draw(canvas, pill, radius, 0f, paint);
+        else canvas.drawRoundRect(pill, radius, radius, paint);
     }
 
     /** What lies on the button beside the bar: its icon, or all of it while it only fades. */
@@ -923,9 +908,9 @@ final class GlassDrawable extends Drawable {
         glassEffect = RenderEffect.createRuntimeShaderEffect(shader, "content");
     }
 
-    /** The shapes, the button's color and its place as last handed to the shader. */
+    /** The shapes as last handed to the shader. */
     private final float[] shapes = new float[4 * Goo.MAX];
-    private final float[] sideKey = new float[4 * SHAPES + 8], sideNow = new float[4 * SHAPES + 8];
+    private final float[] sideKey = new float[4 * SHAPES + 3], sideNow = new float[4 * SHAPES + 3];
 
     /** Whether the bar and the button beside it are any different from what the shader has. */
     private boolean besideMoved() {
@@ -935,12 +920,7 @@ final class GlassDrawable extends Drawable {
         int i = 4 * SHAPES;
         sideNow[i++] = goo.count;
         sideNow[i++] = goo.look[6];
-        sideNow[i++] = goo.flat[1];
-        sideNow[i++] = side.colorTo();
-        sideNow[i++] = side.color();
-        sideNow[i++] = Color.red(side.shown().color);
-        sideNow[i++] = Color.green(side.shown().color);
-        sideNow[i] = Color.blue(side.shown().color);
+        sideNow[i] = goo.flat[1];
         if (java.util.Arrays.equals(sideNow, sideKey)) return false;
         System.arraycopy(sideNow, 0, sideKey, 0, sideKey.length);
         return true;
@@ -962,11 +942,6 @@ final class GlassDrawable extends Drawable {
         // Where one ends and the other begins, and the button's side of that: 0 while they are one shape.
         shader.setFloatUniform("apart", !side.joins() ? 1e5f : (side.left ? side.at.right + pill.left
                 : side.at.left + pill.right) / 2f - area.centerX(), side.necks() ? 0f : side.joins() && side.left ? -1f : 1f);
-        int color = side.shown().color;
-        shader.setFloatUniform("sideColor", Color.red(color) / 255f, Color.green(color) / 255f,
-                Color.blue(color) / 255f, side.color());
-        shader.setFloatUniform("sidePlace", side.at.centerX() - area.centerX(), side.at.centerY() - area.centerY(),
-                side.colorFrom(), side.colorTo());
     }
 
     /** The direction towards the light: up and to the left. */

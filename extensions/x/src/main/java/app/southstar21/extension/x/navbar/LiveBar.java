@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.RectF;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.util.Collections;
 import java.util.List;
@@ -18,10 +20,17 @@ import app.southstar21.extension.shared.bar.FloatingBar;
  */
 final class LiveBar implements FloatingBar.Listener {
     final Activity activity;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private final Runnable dress = this::dress;
     private final TabLooks looks;
     private final PageBackdrop backdrop = new PageBackdrop();
     /** The preferences hold it weakly, so it's kept here. */
-    private final SharedPreferences.OnSharedPreferenceChangeListener settings = (all, key) -> hook("Reading the settings", this::readSettings);
+    private final SharedPreferences.OnSharedPreferenceChangeListener settings = (all, key) -> {
+        hook("Reading the settings", this::readSettings);
+        // Later: the bar's own look hears of the change by another listener, maybe after this one.
+        MAIN.removeCallbacks(dress);
+        MAIN.post(dress);
+    };
     private FloatingBar bar;
     private BarPlace place;
     /** How far above the window's end X has the bar while its page is at rest, below 0 before that was seen. */
@@ -71,7 +80,10 @@ final class LiveBar implements FloatingBar.Listener {
             bar.setTabs(tabs);
         }
         for (XTab tab : now.tabs) if (tab.tab.equals(now.selected)) bar.select(tab.id);
-        if (recolored) bar.refresh();
+        if (recolored) {
+            bar.refresh();
+            PostButton.dress(activity);
+        }
         if (place != null) place.strip.show(now.above);
         button();
         follow();
@@ -85,6 +97,7 @@ final class LiveBar implements FloatingBar.Listener {
 
     void detach() {
         XApp.INSTANCE.settings(activity).unregisterOnSharedPreferenceChangeListener(settings);
+        MAIN.removeCallbacks(dress);
         backdrop.leave();
         follower.leave();
         if (bar != null) bar.detach();
@@ -143,7 +156,11 @@ final class LiveBar implements FloatingBar.Listener {
     /** X's post button is another one now, or it's gone. */
     void button() {
         if (bar == null) return;
-        hook("Showing the post button", () -> bar.setSide(buttonWanted ? look.now(activity, state) : null));
+        hook("Showing the post button", () -> bar.setSide(buttonWanted && state != null ? look.now(activity) : null));
+    }
+
+    private void dress() {
+        hook("Coloring the post button", () -> PostButton.dress(activity));
     }
 
     private void readSettings() {
