@@ -12,7 +12,7 @@ name: Verify patches
 # The apps and the runs each is patched in are in .github/scripts/test-apps.json. The APKMs and APKs
 # can't live in this public repo, so they're release assets of a private repo:
 #   repo:  vars.TEST_APKS_REPO (default southstar21dev/test-apks)
-#   tag:   <app>-<version> (instagram-460.0.0.45.74, youtubemusic-9.35.54,
+#   tag:   <app>-<version> (instagram-460.0.0.45.74, youtubemusic-9.40.51,
 #          youtubemusic-9.51.51), holding each build of
 #          that version (one .apkm or .apk per version code, as builds of one version are obfuscated
 #          differently), named as APKMirror does: <package>_<version>-<version code>_....apkm (or .apk)
@@ -51,8 +51,9 @@ env:
   TEST_APKS_REPO: ${{ vars.TEST_APKS_REPO || 'southstar21dev/test-apks' }}
   # Morphe Patches, for apps whose patches only build together with some of them (see test-apps.json).
   # Pinned, so a Morphe release can't break ours unnoticed; it needs the patcher above.
-  MORPHE_PATCHES_VERSION: v2.8.0
-  MORPHE_PATCHES_SHA256: fcef1aa1c63134da725941164457116893896e6146f55c1d51ec4383732892f5
+  # A pre-release until 2.9.0 is out: 2.8.0 doesn't know YouTube 21.40.166 and YouTube Music 9.40.51.
+  MORPHE_PATCHES_VERSION: v2.9.0-dev.6
+  MORPHE_PATCHES_SHA256: 1d5289229a4e8aca6bf57f6a247a5f2dc488095e7f39945be17543c61dfb08ca
 
 jobs:
   build:

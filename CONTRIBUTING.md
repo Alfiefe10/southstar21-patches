@@ -96,7 +96,7 @@ On top of the steps above:
 2. End it with `finalize { requireGmsCoreSupport() }`: YouTube Music only signs in through Morphe Patches' MicroG support, and without it the build stops with a message. Say so in the description: "Requires Morphe Patches with MicroG support, applied together in Expert mode."
 3. In the extension, add an `isIncluded()` and an `onMainActivityReady(Activity)` to the patch's class, and start it in `YouTubeMusicHooks.onMainActivityWindowFocusChanged` next to the others, in its own `start(...)` so a failing patch doesn't stop the rest. Include it in the line that decides whether the menu starts.
 4. Give it a `PatchSettings` entry in `settings/Patches.java` (`Patches.all()`, in the order the menu shows) and its keys in `settings/Settings.java`.
-5. Only 9.35.54 and 9.51.51 (experimental) are offered (`Constants.kt`), so check the patch on both builds. Their obfuscated names differ, and some code too: find it by its shape, and where that differs, write one variant for each and pick by what is found.
+5. Only 9.40.51, 9.35.54 and 9.51.51 (experimental) are offered (`Constants.kt`), so check the patch on all three builds. Their obfuscated names differ, and some code too: find it by its shape, and where that differs, write one variant for each and pick by what is found.
 
 </details>
 

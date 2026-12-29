@@ -201,6 +201,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.35.54",
               "versionCodes": null,
               "isExperimental": false,
@@ -268,6 +275,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.35.54",
               "versionCodes": null,
@@ -337,6 +351,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.35.54",
               "versionCodes": null,
               "isExperimental": false,
@@ -370,6 +391,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.35.54",
               "versionCodes": null,
@@ -405,6 +433,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.35.54",
               "versionCodes": null,
               "isExperimental": false,
@@ -438,6 +473,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.35.54",
               "versionCodes": null,
@@ -540,6 +582,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.35.54",
               "versionCodes": null,
@@ -761,6 +810,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.35.54",
               "versionCodes": null,
               "isExperimental": false,
@@ -831,6 +887,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.35.54",
               "versionCodes": null,
@@ -934,6 +997,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "9.35.54",
               "versionCodes": null,
               "isExperimental": false,
@@ -967,6 +1037,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "9.35.54",
               "versionCodes": null,
