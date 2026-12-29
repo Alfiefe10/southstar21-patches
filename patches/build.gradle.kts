@@ -82,9 +82,4 @@ tasks {
         mainClass.set("util.PatchListGeneratorKt")
         argumentProviders.add { listOf(bundle.get().asFile.path) }
     }
-
-    // Used by gradle-semantic-release-plugin.
-    publish {
-        dependsOn("generatePatchesList")
-    }
 }
