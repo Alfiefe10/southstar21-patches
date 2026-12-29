@@ -19,8 +19,8 @@
   <img alt="Pinterest 14.47.0" src="https://img.shields.io/badge/14.47.0-0B0B0F?style=flat&labelColor=30363d&logo=pinterest&logoColor=white">
   <img alt="Reddit 2026.40.0" src="https://img.shields.io/badge/2026.40.0-0B0B0F?style=flat&labelColor=30363d&logo=reddit&logoColor=white">
   <img alt="X 12.53.0-prod.01" src="https://img.shields.io/badge/12.53.0--prod.01-0B0B0F?style=flat&labelColor=30363d&logo=x&logoColor=white">
-  <img alt="YouTube 21.35.448" src="https://img.shields.io/badge/21.35.448-0B0B0F?style=flat&labelColor=30363d&logo=youtube&logoColor=white">
-  <img alt="YouTube Music 9.35.54" src="https://img.shields.io/badge/9.35.54-0B0B0F?style=flat&labelColor=30363d&logo=youtubemusic&logoColor=white">
+  <img alt="YouTube 21.40.166" src="https://img.shields.io/badge/21.40.166-0B0B0F?style=flat&labelColor=30363d&logo=youtube&logoColor=white">
+  <img alt="YouTube Music 9.40.51" src="https://img.shields.io/badge/9.40.51-0B0B0F?style=flat&labelColor=30363d&logo=youtubemusic&logoColor=white">
   <!-- APP_BADGES_END -->
 </p>
 
@@ -31,12 +31,12 @@ Patches for six Android apps, applied with [Morphe](https://morphe.software). Ev
 <table>
   <tr>
     <td width="33%" valign="top"><img alt="The Instagram bar, moving" src=".github/readme/bar-instagram.webp" width="100%"><br><b>Instagram</b><br>The full set: one style for the whole app, a daily scroll budget, no ads, no Reels in the feed<br><a href="#patches"><!-- APP com.instagram.android -->11 patches, 460.0.0.45.74<!-- /APP --></a></td>
-    <td width="33%" valign="top"><img alt="The YouTube Music bar, moving" src=".github/readme/bar-youtube-music.webp" width="100%"><br><b>YouTube Music</b><br>Glass bar with the player docked beside it, plus player, Home and Library tweaks<br><a href="#patches"><!-- APP com.google.android.apps.youtube.music -->11 patches, 9.35.54<!-- /APP --></a></td>
+    <td width="33%" valign="top"><img alt="The YouTube Music bar, moving" src=".github/readme/bar-youtube-music.webp" width="100%"><br><b>YouTube Music</b><br>Glass bar with the player docked beside it, plus player, Home and Library tweaks<br><a href="#patches"><!-- APP com.google.android.apps.youtube.music -->11 patches, 9.40.51<!-- /APP --></a></td>
     <td width="33%" valign="top"><img alt="The Reddit bar, moving" src=".github/readme/bar-reddit.webp" width="100%"><br><b>Reddit</b><br>The floating bar, with the buttons you picked in Morphe Patches<br><a href="#patches"><!-- APP com.reddit.frontpage -->2 patches, 2026.40.0<!-- /APP --></a></td>
   </tr>
   <tr>
     <td width="33%" valign="top"><img alt="The X bar, moving" src=".github/readme/bar-x.webp" width="100%"><br><b>X</b><br>The floating bar, with the post button beside it. Works with Piko<br><a href="#patches"><!-- APP com.twitter.android -->2 patches, 12.53.0-prod.01<!-- /APP --></a></td>
-    <td width="33%" valign="top"><img alt="The YouTube bar, moving" src=".github/readme/bar-youtube.webp" width="100%"><br><b>YouTube</b><br>The floating bar, with the mini player above it. Works with Morphe Patches<br><a href="#patches"><!-- APP com.google.android.youtube -->2 patches, 21.35.448<!-- /APP --></a></td>
+    <td width="33%" valign="top"><img alt="The YouTube bar, moving" src=".github/readme/bar-youtube.webp" width="100%"><br><b>YouTube</b><br>The floating bar, with the mini player above it. Works with Morphe Patches<br><a href="#patches"><!-- APP com.google.android.youtube -->2 patches, 21.40.166<!-- /APP --></a></td>
     <td width="33%" valign="top"><img alt="The Pinterest bar, moving" src=".github/readme/bar-pinterest.webp" width="100%"><br><b>Pinterest</b><br>The floating bar, with the tabs Pinterest gives your account<br><a href="#patches"><!-- APP com.pinterest -->2 patches, 14.47.0<!-- /APP --></a></td>
   </tr>
 </table>
@@ -149,7 +149,7 @@ A page for every patch and a search over all of the settings, in 34 languages. T
 ## Patches
 
 <!-- PATCHES_START -->
-**[v1.9.0-dev.8](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.0-dev.8)**, 30 patches. Click a patch for its settings and how it works.
+**[v1.9.0-dev.9](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.0-dev.9)**, 30 patches. Click a patch for its settings and how it works.
 
 <details>
 <summary><b>Instagram</b>&nbsp;&nbsp;11 patches, 460.0.0.45.74</summary>
@@ -205,7 +205,7 @@ A page for every patch and a search over all of the settings, in 34 languages. T
 </details>
 
 <details>
-<summary><b>YouTube</b>&nbsp;&nbsp;2 patches, 21.35.448</summary>
+<summary><b>YouTube</b>&nbsp;&nbsp;2 patches, 21.40.166, 21.35.448</summary>
 <br>
 
 | Patch | What it does | Selected |
@@ -216,7 +216,7 @@ A page for every patch and a search over all of the settings, in 34 languages. T
 </details>
 
 <details>
-<summary><b>YouTube Music</b>&nbsp;&nbsp;11 patches, 9.35.54, 9.51.51 (experimental)</summary>
+<summary><b>YouTube Music</b>&nbsp;&nbsp;11 patches, 9.40.51, 9.35.54, 9.51.51 (experimental)</summary>
 <br>
 
 | Patch | What it does | Selected |

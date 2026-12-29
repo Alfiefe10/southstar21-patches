@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T10:25:13",
-  "description": "## [1.9.0-dev.8](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.7...v1.9.0-dev.8) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* **X:** X no longer crashes when it refreshes its sidebar, and runs from Android 9 ([056cee5](https://github.com/southstar21dev/southstar21-patches/commit/056cee51c71d81bc8f4798027a580b88915faa1b)), refs [#187](https://github.com/southstar21dev/southstar21-patches/issues/187)",
-  "download_url": "https://github.com/southstar21dev/southstar21-patches/releases/download/v1.9.0-dev.8/patches-1.9.0-dev.8.mpp",
+  "created_at": "2026-12-29T11:58:04",
+  "description": "## [1.9.0-dev.9](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.8...v1.9.0-dev.9) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* **Pinterest - Navigation bar:** A board's title no longer shows behind the clock when you scroll ([f61b17f](https://github.com/southstar21dev/southstar21-patches/commit/f61b17fe08153d51f1492002fa85ea67048c2a25))\n\n### ✨ New Features\n\n* **X - Navigation bar:** The + button looks like the bar, in Liquid Glass, Solid and Expressive ([7d80647](https://github.com/southstar21dev/southstar21-patches/commit/7d806471eeda3d3e071973d9b3d91e104cc49482))\n\n### 🚀 Updated App Support\n\n* **YouTube Music:** Support 9.40.51, the new stable version of Morphe Patches ([680d325](https://github.com/southstar21dev/southstar21-patches/commit/680d325ba4e0a7061270ce55eda1eba7d68cfae1))\n* **YouTube:** Support 21.40.166, the new stable version of Morphe Patches ([d5386c5](https://github.com/southstar21dev/southstar21-patches/commit/d5386c5689108c1472eb9c445a12ec7647539d7a))",
+  "download_url": "https://github.com/southstar21dev/southstar21-patches/releases/download/v1.9.0-dev.9/patches-1.9.0-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.9.0-dev.8"
+  "version": "1.9.0-dev.9"
 }

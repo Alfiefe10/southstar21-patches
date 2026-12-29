@@ -1,3 +1,18 @@
+## [1.9.0-dev.9](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.8...v1.9.0-dev.9) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* **Pinterest - Navigation bar:** A board's title no longer shows behind the clock when you scroll ([f61b17f](https://github.com/southstar21dev/southstar21-patches/commit/f61b17fe08153d51f1492002fa85ea67048c2a25))
+
+### ✨ New Features
+
+* **X - Navigation bar:** The + button looks like the bar, in Liquid Glass, Solid and Expressive ([7d80647](https://github.com/southstar21dev/southstar21-patches/commit/7d806471eeda3d3e071973d9b3d91e104cc49482))
+
+### 🚀 Updated App Support
+
+* **YouTube Music:** Support 9.40.51, the new stable version of Morphe Patches ([680d325](https://github.com/southstar21dev/southstar21-patches/commit/680d325ba4e0a7061270ce55eda1eba7d68cfae1))
+* **YouTube:** Support 21.40.166, the new stable version of Morphe Patches ([d5386c5](https://github.com/southstar21dev/southstar21-patches/commit/d5386c5689108c1472eb9c445a12ec7647539d7a))
+
 ## [1.9.0-dev.8](https://github.com/southstar21dev/southstar21-patches/compare/v1.9.0-dev.7...v1.9.0-dev.8) (2026-12-29)
 
 ### 🐛 Bug Fixes
