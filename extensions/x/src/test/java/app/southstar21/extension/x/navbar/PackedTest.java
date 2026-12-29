@@ -17,6 +17,12 @@ public class PackedTest {
     }
 
     @Test
+    public void packsColorsAsComposeDoes() {
+        assertEquals(0xFF1D9BF0L << 32, Packed.color(0xFF1D9BF0));
+        assertEquals(0xFFFFFFFF, Packed.argb(Packed.color(0xFFFFFFFF)));
+    }
+
+    @Test
     public void unpacksOffsets() {
         long offset = pack(12.5f, -340f);
         assertEquals(12.5f, Packed.x(offset), 0f);

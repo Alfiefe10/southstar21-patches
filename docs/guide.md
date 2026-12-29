@@ -411,7 +411,7 @@ Glass bends what's behind it on Android 13 and newer. Android 12 gets the blur w
 [The floating bar](#the-bar-in-reddit-x-youtube-and-pinterest) for X 12.53.0-prod.01, on Android 9 or newer. It needs no other patches.
 
 - **Where to set it up:** the southstar21 Patches card at the top of X's settings, or the row in its sidebar, right above *Settings and privacy* (above Piko's own row, if you patched Piko in and it has one there).
-- **Post button:** X's + button stands beside the bar, in the bar's style. *Post button in the bar* in the menu puts X's own back above it. On a very narrow screen it stays there by itself, so the tabs don't get too small.
+- **Post button:** X's + button stands beside the bar and looks like it: the same glass, the same solid color, or the open tab's color with an Expressive bar. *Post button in the bar* in the menu puts X's own back above it, in the bar's colors. With the docked bar and on a very narrow screen it stays there by itself, so the tabs don't get too small.
 - **With Piko 3.13.0:** both work together. The bar shows the tabs in the order you set in Piko, with its shortcuts and hidden badges, as long as there are two or more. *Compatibility* in the menu lists what overlaps.
 - **Signing in:** X checks the app and the phone when you sign in. It worked for me in a patched 12.53.0, but X can change that on its side at any time.
 - **If X closes unexpectedly** with the bar on, the next start has X's own bar, and the menu lets you try again.

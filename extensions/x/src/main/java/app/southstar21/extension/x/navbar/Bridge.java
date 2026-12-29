@@ -165,16 +165,6 @@ public final class Bridge {
         return 0;
     }
 
-    /** The user's own accent, which X's post button is filled with. */
-    public static long brand(Object palette) {
-        return 0;
-    }
-
-    /** What's drawn on that. */
-    public static long onBrand(Object palette) {
-        return 0;
-    }
-
     // endregion
     // region Backdrop
 

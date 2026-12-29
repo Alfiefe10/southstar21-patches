@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.southstar21.extension.shared.bar.BarSettings;
+import app.southstar21.extension.shared.bar.SideLook;
 import app.southstar21.extension.x.Safe;
 import app.southstar21.extension.x.XHooks;
 import kotlin.jvm.functions.Function0;
@@ -62,6 +63,7 @@ public final class NavBar {
         up = on;
         ours = Bridge.newState(on);
         PostButton.start();
+        if (on) Safe.hook("Coloring the post button", () -> PostButton.dress(activity));
         Log.i(XHooks.TAG, "Navigation bar: " + (on ? "ours" : "X's own")); // i18n: skip
     }
 
@@ -145,6 +147,28 @@ public final class NavBar {
         }
     }
 
+    /** What X fills its floating buttons with, on any page. */
+    public static long buttonFill(long theirs) {
+        try {
+            SideLook look = PostButton.look();
+            return look == null ? theirs : Packed.color(look.fill);
+        } catch (Throwable t) {
+            LATCH.stopped("Coloring the post button", t);
+            return theirs;
+        }
+    }
+
+    /** What X draws on them. */
+    public static long buttonInk(long theirs) {
+        try {
+            SideLook look = PostButton.look();
+            return look == null ? theirs : Packed.color(look.ink);
+        } catch (Throwable t) {
+            LATCH.stopped("Coloring the post button's icon", t);
+            return theirs;
+        }
+    }
+
     public static void posted() {
         PostButton.composed();
     }
@@ -215,8 +239,7 @@ public final class NavBar {
             Object palette = Bridge.palette(composer);
             now = new BarState(XTab.list(tabs, data, READER), selected, glass ? haze : null,
                     Bridge.isLight(palette), Packed.argb(Bridge.ink(palette)), Packed.argb(Bridge.background(palette)),
-                    Packed.argb(Bridge.accent(palette)), Packed.argb(Bridge.brand(palette)),
-                    Packed.argb(Bridge.onBrand(palette)), click, longPress, trailing);
+                    Packed.argb(Bridge.accent(palette)), click, longPress, trailing);
             log(now);
             // A layer of its own: a frame of ours leaves what's around it as it is.
             free = PostButton.free();
@@ -343,6 +366,7 @@ public final class NavBar {
         Safe.hook(what, () -> MAIN.post(() -> Safe.hook(what, () -> {
             Bridge.writeState(ours, false);
             PostButton.soon(false);
+            PostButton.undress();
             LiveBar bar = live.get();
             if (bar != null) bar.detach();
         })));

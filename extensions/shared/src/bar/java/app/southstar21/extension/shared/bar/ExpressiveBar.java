@@ -391,13 +391,25 @@ final class ExpressiveBar {
         at.split = 0f;
     }
 
+    /** What the button beside the bar was last given its colors by. */
+    private ExpressiveColors sideFor;
+    private int sideKind, sideFill;
+
     /**
      * The button beside the bar, under it: a floating toolbar's action, one shape with a bar that is one piece
      * itself, and otherwise coming out from behind it.
      */
     void drawBeside(Canvas canvas, SideButton side) {
         painter.shade = 1f;
-        if (side == null || !side.joins() || !shown || count == 0) return;
+        if (side == null || !side.visible() || !shown || count == 0) return;
+        if (sideFor != colors || sideKind != at.kind || sideFill != look.fill) {
+            sideFor = colors;
+            sideKind = at.kind;
+            sideFill = look.fill;
+            SideLook now = SideLook.of(colors, at.kind, look.fill);
+            side.dress(now.fill, now.ink);
+        }
+        if (!side.joins()) return;
         boolean whole = at.kind == ExpressiveLayout.TOOLBAR || at.kind == ExpressiveLayout.NAMED;
         float round = painter.round(bounds.height() / 2f);
         if (whole) side.shape(bounds, round, bounds.centerX(), bounds.width());

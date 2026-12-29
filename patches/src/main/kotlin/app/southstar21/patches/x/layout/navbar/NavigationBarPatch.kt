@@ -379,8 +379,6 @@ private fun fillTabStubs(pill: Pill, badges: Badges, look: TabLook) {
     fillStub(BRIDGE, "ink", 2, getter(palette.ink, "iget-wide", "return-wide"))
     fillStub(BRIDGE, "background", 2, getter(palette.background, "iget-wide", "return-wide"))
     fillStub(BRIDGE, "accent", 2, getter(palette.accent, "iget-wide", "return-wide"))
-    fillStub(BRIDGE, "brand", 2, getter(palette.brand, "iget-wide", "return-wide"))
-    fillStub(BRIDGE, "onBrand", 2, getter(palette.onBrand, "iget-wide", "return-wide"))
 }
 
 context(_: BytecodePatchContext)

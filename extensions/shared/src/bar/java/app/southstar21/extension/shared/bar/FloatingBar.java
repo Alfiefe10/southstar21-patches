@@ -279,8 +279,8 @@ public final class FloatingBar {
     }
 
     /**
-     * A round button beside the bar, at its end and as high as it is, in the bar's own material and
-     * {@code button}'s color; the bar is that much narrower. It is pulled out of the bar's end like a drop, and
+     * A round button beside the bar, at its end and as high as it is, in the bar's own glass or color, or in the
+     * open tab's color beside an Expressive bar; the bar is that much narrower. It is pulled out of the bar's end like a drop, and
      * goes back into it with null, which is how it starts out. Another one while it's there changes in place.
      * <p>
      * The kit only draws it. It takes no touches: the app keeps its own button, unseen, over {@link #side}.

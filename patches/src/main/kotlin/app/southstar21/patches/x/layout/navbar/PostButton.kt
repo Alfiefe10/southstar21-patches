@@ -2,6 +2,7 @@ package app.southstar21.patches.x.layout.navbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.southstar21.patches.x.shared.COMPOSER
@@ -30,6 +31,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val NAV_BAR = "Lapp/southstar21/extension/x/navbar/NavBar;"
@@ -55,6 +57,9 @@ internal class PostButton(
     /** Notes that a button is there. */
     val notes: Method,
     val icon: Method,
+    /** What all of X's floating buttons are filled with, and what color is on that. */
+    val fill: Method,
+    val ink: Method,
     val layer: List<Method>,
     /** Keeps touches at the end of the page from it while the glass bar is open, [shieldHeight] of its parameters px high. */
     val shield: Method,
@@ -64,7 +69,8 @@ internal class PostButton(
 context(patchContext: BytecodePatchContext)
 internal fun findPostButton(look: TabLook, pill: Pill): PostButton {
     val name = "ComposerFabDockRow"
-    val row = classWithString(name).method("post button") { it.hasString(name) }
+    val home = classWithString(name)
+    val row = home.method("post button") { it.hasString(name) }
     val code = row.code
     val anchorAt = code.withIndex().filter { (_, one) ->
         val call = one.call
@@ -95,7 +101,9 @@ internal fun findPostButton(look: TabLook, pill: Pill): PostButton {
     return PostButton(
         row, anchorAt, (result as OneRegisterInstruction).registerA, anchor,
         shown.index, (shown.value as RegisterRangeInstruction).startRegister,
-        answers, notes, findIconDrawer(look.iconId.definingClass), findLayerSetters(), shield, shield.parameters1.indexOf(FUNCTION0),
+        answers, notes, findIconDrawer(look.iconId.definingClass),
+        findColor(home, look.palette.brand), findColor(home, look.palette.onBrand),
+        findLayerSetters(), shield, shield.parameters1.indexOf(FUNCTION0),
     )
 }
 
@@ -149,6 +157,12 @@ private fun findIconDrawer(icon: String): Method {
         }
     }
     return found.theOnly("function that draws an icon")
+}
+
+/** The function beside the button's row that answers with one of X's colors. */
+context(_: BytecodePatchContext)
+private fun findColor(beside: ClassDef, color: FieldReference) = beside.method("color ${color.name} of the post button") { method ->
+    method.isStatic && method.returnType == "J" && method.takes(COMPOSER) && method.code.any { it.field?.toString() == color.toString() }
 }
 
 /** The sizes and the opacity of a graphicsLayer: each notes its change with a bit of its own. */
@@ -219,7 +233,22 @@ internal fun hookPostButton(button: PostButton) {
             check-cast p$height, $FUNCTION0
         """,
     )
+    hookColor(button.fill, "$NAV_BAR->buttonFill(J)J")
+    hookColor(button.ink, "$NAV_BAR->buttonInk(J)J")
     mutable(button.icon).addInstructions(0, "invoke-static/range { p0 .. p0 }, $NAV_BAR->icon(Ljava/lang/Object;)V")
+}
+
+context(_: BytecodePatchContext)
+private fun hookColor(color: Method, hook: String) = mutable(color).apply {
+    val at = instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_WIDE }.theOnly("end of ${color.name}").index
+    val register = (instructions[at] as OneRegisterInstruction).registerA
+    addInstructions(
+        at,
+        """
+            invoke-static/range { v$register .. v${register + 1} }, $hook
+            move-result-wide v$register
+        """,
+    )
 }
 
 /** Makes our anchor one of X's: it asks X's own first, and may put its own answer in the place of that one's. */

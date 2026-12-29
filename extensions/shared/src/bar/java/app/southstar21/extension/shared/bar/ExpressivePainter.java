@@ -103,7 +103,11 @@ final class ExpressivePainter {
 
     /** {@code radius} as round as the garage has it: from a hint of a corner to all of it. */
     float round(float radius) {
-        return radius * (0.2f + 0.8f * look.corners);
+        return round(radius, look.corners);
+    }
+
+    static float round(float radius, float corners) {
+        return radius * (0.2f + 0.8f * corners);
     }
 
     private void drawShape(Canvas canvas, ExpressiveLayout at, ExpressiveColors.Bar c, int[] tabs, float cy) {

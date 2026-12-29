@@ -45,6 +45,8 @@ final class SideButton {
     /** What it shows, on its way back too, and what it showed before that while the icons change. */
     private BarSide shown, before;
     private float changed = 1f;
+    /** What it's filled with, and its icon's color on that. */
+    private int fill, ink;
     private boolean wanted;
     /** Without the motion it fades in and out where it stands. */
     private boolean fades;
@@ -99,6 +101,12 @@ final class SideButton {
         melt.spring.tune(wanted ? 900f : 520f, wanted ? 0.6f : 0.55f);
         if (fades && wanted && melt.value() == 0f) fade = 0f;
         if (fades) melt.spring.snap(1f);
+    }
+
+    /** Before it's drawn: the colors it has in the bar's style. */
+    void dress(int fill, int ink) {
+        this.fill = fill | 0xFF000000;
+        this.ink = ink | 0xFF000000;
     }
 
     boolean wanted() {
@@ -295,15 +303,14 @@ final class SideButton {
                 || !canvas.isHardwareAccelerated()) return;
         if (caster == null) caster = new RenderNode("SideButtonShadow");
         int l = Math.round(at.left), t = Math.round(at.top), w = Math.round(at.width()), h = Math.round(at.height());
-        if (casterW != w || casterH != h || casterColor != shown.color || !caster.hasDisplayList()) {
+        if (casterW != w || casterH != h || !caster.hasDisplayList()) {
             casterW = w;
             casterH = h;
-            casterColor = shown.color;
-            // Only what shows something has a shadow. The button lies over this.
+            // Only what shows something has a shadow, however faint: glass would show more of it.
             caster.setPosition(0, 0, w, h);
             Canvas under = caster.beginRecording();
             paint.setShader(null);
-            paint.setColor(shown.color);
+            paint.setColor(0x01000000);
             under.drawRoundRect(2f, 2f, w - 2f, h - 2f, radius - 2f, radius - 2f, paint);
             caster.endRecording();
         }
@@ -320,7 +327,7 @@ final class SideButton {
 
     private RenderNode caster;
     private final Outline cast = new Outline();
-    private int casterW, casterH, casterColor;
+    private int casterW, casterH;
 
     /** The bar and the button as {@link #shape} left them, {@code inset} px inside their edge. */
     void draw(Canvas canvas, RectF pill, float barRadius, float inset, Paint paint) {
@@ -351,12 +358,12 @@ final class SideButton {
 
     // region Color and icon
 
-    /** How far its color reaches from its middle, in px: all of it from the first one, nothing past the second. */
-    float colorFrom() {
+    /** How far its color reaches from its middle, in px: all of it up to the first one, nothing past the second. */
+    private float colorFrom() {
         return colorTo() - 4 * density;
     }
 
-    float colorTo() {
+    private float colorTo() {
         // Never a small drop of it: it comes and goes as large as the button, by its strength.
         float grown = Melt.lerp(0.75f, 1f, Melt.smooth(Melt.ramp(melt.value(), 0.1f, 0.5f)));
         // Corners are further from the middle than a circle's edge.
@@ -365,7 +372,7 @@ final class SideButton {
     }
 
     /** How much of its color there is at all. */
-    float color() {
+    private float color() {
         return joins() ? Melt.smooth(Melt.ramp(melt.value(), 0.06f, 0.45f)) : 0f;
     }
 
@@ -375,16 +382,16 @@ final class SideButton {
     private int dropFor;
     private float dropAt;
 
-    /** The paint that gives the shape the button's color where the button is. */
+    /** The paint that gives an Expressive bar's shape the button's color where the button is. */
     Paint paint(int alpha) {
         paint.setShader(null);
-        paint.setColor(shown.color);
+        paint.setColor(fill);
         if (moving()) {
             float solid = Math.round(100 * colorFrom() / colorTo()) / 100f;
-            if (drop == null || dropFor != shown.color || dropAt != solid) {
-                dropFor = shown.color;
+            if (drop == null || dropFor != fill || dropAt != solid) {
+                dropFor = fill;
                 dropAt = solid;
-                drop = new RadialGradient(0f, 0f, 1f, new int[]{shown.color, shown.color, shown.color & 0xFFFFFF},
+                drop = new RadialGradient(0f, 0f, 1f, new int[]{fill, fill, fill & 0xFFFFFF},
                         new float[]{0f, solid, 1f}, Shader.TileMode.CLAMP);
             }
             matrix.setScale(colorTo(), colorTo());
@@ -400,7 +407,7 @@ final class SideButton {
     void drawIcon(Canvas canvas, float scale) {
         if (press.value > 0.01f) {
             paint.setShader(null);
-            paint.setColor(shown.ink);
+            paint.setColor(ink);
             paint.setAlpha(Math.round(36 * Math.min(1f, press.value)));
             button(canvas, 0f, paint);
         }
@@ -419,7 +426,7 @@ final class SideButton {
         canvas.translate(-size / 2f, -size / 2f);
         if (alpha < 1f) canvas.saveLayerAlpha(0f, 0f, size, size, Math.round(255 * alpha));
         try {
-            of.icon.draw(canvas, size, of.ink, false);
+            of.icon.draw(canvas, size, ink, false);
         } catch (RuntimeException e) {
             // The app's own picture: never the reason it closes.
         }
@@ -430,7 +437,7 @@ final class SideButton {
     void drawFading(Canvas canvas) {
         if (!fades) return;
         paint.setShader(null);
-        paint.setColor(shown.color);
+        paint.setColor(fill);
         paint.setAlpha(Math.round(255 * Math.min(1f, 2f * Math.min(fade, 1f - fade))));
         button(canvas, 0f, paint);
     }
@@ -457,7 +464,7 @@ final class SideButton {
         if (grown <= 0.01f) return;
         int save = canvas.save();
         canvas.scale(0.5f + 0.5f * grown, 0.5f + 0.5f * grown, at.centerX(), at.centerY());
-        button(canvas, 0f, painter.shadow(shown.color, grown));
+        button(canvas, 0f, painter.shadow(fill, grown));
         canvas.restoreToCount(save);
     }
 
@@ -466,8 +473,9 @@ final class SideButton {
         return joins() && moving();
     }
 
-    static float expressiveRound() {
-        return 1f - SQUARED;
+    /** @param corners how round the garage has the bar's corners, 0..1 */
+    static float expressiveRound(float corners) {
+        return (1f - SQUARED) * ExpressivePainter.round(1f, corners);
     }
 
     // endregion

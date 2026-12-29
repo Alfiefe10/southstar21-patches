@@ -335,7 +335,7 @@ internal class Palette(
     val ink: FieldReference,
     val background: FieldReference,
     val accent: FieldReference,
-    /** The user's own accent, and what stands on it: the post button's two. */
+    /** What X fills its floating buttons with, and what stands on that. */
     val brand: FieldReference,
     val onBrand: FieldReference,
 )

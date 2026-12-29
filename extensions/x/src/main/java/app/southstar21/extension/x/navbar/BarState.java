@@ -13,13 +13,11 @@ final class BarState {
     final Object haze;
     final boolean light;
     final int ink, background, accent;
-    /** What X fills its post button with, the user's own accent, and the icon's color on that. */
-    final int brand, onBrand;
     final Function1<Object, ?> click, longPress;
     /** What X draws on top of its tabs, a composable: the line about a post being sent. */
     final Object above;
 
-    BarState(List<XTab> tabs, Object selected, Object haze, boolean light, int ink, int background, int accent, int brand, int onBrand,
+    BarState(List<XTab> tabs, Object selected, Object haze, boolean light, int ink, int background, int accent,
              Function1<Object, ?> click, Function1<Object, ?> longPress, Object above) {
         this.tabs = tabs;
         this.selected = selected;
@@ -28,15 +26,13 @@ final class BarState {
         this.ink = ink;
         this.background = background;
         this.accent = accent;
-        this.brand = brand;
-        this.onBrand = onBrand;
         this.click = click;
         this.longPress = longPress;
         this.above = above;
     }
 
     BarState with(List<XTab> tabs) {
-        return new BarState(tabs, selected, haze, light, ink, background, accent, brand, onBrand, click, longPress, above);
+        return new BarState(tabs, selected, haze, light, ink, background, accent, click, longPress, above);
     }
 
     /** What the log line is about: the same line isn't written twice. */
