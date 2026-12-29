@@ -22,7 +22,7 @@ private const val ROW_ICON = "southstar21_settings_icon"
 
 /**
  * The menu's row at the top of YouTube's settings, both the current screen and the older one: a plain row of
- * YouTube's own. The older screen's rows have no icons.
+ * YouTube's own. The older screen's rows have no icons, and YouTube 21.40.166 doesn't have that screen any more.
  *
  * Morphe Patches put theirs at the top in their `finalize`, after anything here. The negative order keeps
  * ours above it: rows without an order of their own count up from 0.
@@ -33,7 +33,7 @@ private val youTubeSettingsRowPatch = resourcePatch {
         mapOf(
             "res/xml/settings_fragment_cairo.xml" to true,
             "res/xml/settings_fragment.xml" to false,
-        ).forEach { (path, hasIcons) ->
+        ).filter { (path, isCurrent) -> isCurrent || get(path).exists() }.forEach { (path, hasIcons) ->
             document(path).use { document ->
                 val screen = document.documentElement
                 val row = document.createElement("Preference").apply {
@@ -112,8 +112,9 @@ internal fun requireMicroGSupport() {
     if (!hasMicroGSupport) {
         throw PatchException(
             "YouTube closes itself without the MicroG support patch from Morphe Patches. In Morphe " +
-                "Manager, turn on Expert mode and patch YouTube 21.35.448 with both Morphe Patches " +
-                "(with MicroG support) and southstar21 Patches.",
+                "Manager, turn on Expert mode and patch YouTube with both Morphe Patches (with MicroG " +
+                "support) and southstar21 Patches. YouTube 21.40.166 needs Morphe Patches 2.9 or " +
+                "newer; with Morphe Patches 2.8 use 21.35.448.",
         )
     }
 }

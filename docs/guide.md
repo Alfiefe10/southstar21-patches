@@ -418,7 +418,7 @@ Glass bends what's behind it on Android 13 and newer. Android 12 gets the blur w
 
 ### Liquid Glass navigation bar (YouTube)
 
-[The floating bar](#the-bar-in-reddit-x-youtube-and-pinterest) for YouTube 21.35.448, on Android 10 or newer. The mini player stands above it.
+[The floating bar](#the-bar-in-reddit-x-youtube-and-pinterest) for YouTube 21.40.166, on Android 10 or newer, and for 21.35.448 if you're still on Morphe Patches 2.8. The mini player stands above it.
 
 - **What it needs:** *MicroG support* from Morphe Patches and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE), like YouTube Music. Turn on **Expert mode** in Morphe Manager and patch with both sources ticked. Without it, patching stops with a message saying so.
 - **Where to set it up:** the southstar21 Patches row at the top of YouTube's settings, or hold Home.
