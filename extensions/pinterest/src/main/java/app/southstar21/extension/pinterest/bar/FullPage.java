@@ -42,6 +42,8 @@ final class FullPage {
     private final List<Grown> lists = new ArrayList<>();
     /** What was unclipped for them, and what it clipped before. */
     private final Map<ViewGroup, Boolean> clippedChildren = new WeakHashMap<>(), clippedPadding = new WeakHashMap<>();
+    /** Around them, and no longer clipped by what they're in: whether we end them at their own start. */
+    private final Map<ViewGroup, Boolean> around = new WeakHashMap<>();
     private final ViewTreeObserver.OnGlobalLayoutListener laidOut = () -> look = true;
     private final int[] at = new int[2];
     /** Something was laid out since the pages were last looked through. */
@@ -122,6 +124,10 @@ final class FullPage {
             }
         }
         lists.clear();
+        for (Map.Entry<ViewGroup, Boolean> one : around.entrySet()) {
+            if (one.getKey() != null) endAtStart(one.getKey(), one.getValue(), false);
+        }
+        around.clear();
         for (Map.Entry<ViewGroup, Boolean> one : clippedChildren.entrySet()) {
             if (one.getKey() != null) one.getKey().setClipChildren(one.getValue());
         }
@@ -149,6 +155,33 @@ final class FullPage {
             View page = pages.getChildAt(i);
             if (page.getVisibility() == View.VISIBLE) find(page, page, 0);
         }
+        for (Map.Entry<ViewGroup, Boolean> one : around.entrySet()) {
+            ViewGroup group = one.getKey();
+            if (group != null) one.setValue(endAtStart(group, one.getValue(), !holdsPinsAtTop(group)));
+        }
+    }
+
+    /**
+     * What scrolls up out of {@code group}, like a board's title, ends where the group starts: unclipped for a
+     * list that only goes further at the bottom, it would show behind the status bar.
+     *
+     * @param ours whether it ends there because of us
+     * @return whether it does now
+     */
+    private static boolean endAtStart(ViewGroup group, boolean ours, boolean end) {
+        if (ours == end || !ours && group.getClipBounds() != null) return ours;
+        group.setClipBounds(end ? FROM_ITS_START : null);
+        return end;
+    }
+
+    /** Whether a list in {@code group} goes up under the status bar. */
+    private boolean holdsPinsAtTop(ViewGroup group) {
+        for (int i = 0; i < lists.size(); i++) {
+            Grown one = lists.get(i);
+            if (one.top == 0) continue;
+            for (Object v = one.list.get(); v instanceof View; v = ((View) v).getParent()) if (v == group) return true;
+        }
+        return false;
     }
 
     private void find(View view, View page, int depth) {
@@ -295,12 +328,15 @@ final class FullPage {
     }
 
     private void unclip(View from) {
+        ViewGroup inside = null;
         for (View v = from; v != pages; v = (View) v.getParent()) {
             ViewGroup group = (ViewGroup) v;
             if (group.getClipChildren()) {
                 clippedChildren.put(group, true);
                 group.setClipChildren(false);
+                if (inside != null) around.putIfAbsent(inside, false);
             }
+            inside = group;
             if (group.getClipToPadding()) {
                 clippedPadding.put(group, true);
                 group.setClipToPadding(false);
