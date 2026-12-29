@@ -68,7 +68,9 @@ tasks {
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
-        dependsOn(build)
+        // buildAndroid adds the classes.dex Morphe Manager loads the patches from to the bundle. The
+        // bundle this leaves behind is the one a release publishes.
+        dependsOn(build, matching { it.name == "buildAndroid" })
 
         // The bundle this build made, not whichever old one build/libs still holds.
         val bundle = jar.flatMap { it.archiveFile }
