@@ -124,8 +124,8 @@ internal fun requireGmsCoreSupport() {
             "YouTube Music can't sign in without the MicroG support patch from Morphe Patches " +
                 "(called GmsCore support in older versions). In Morphe Manager, turn on Expert mode " +
                 "and patch YouTube Music with both Morphe Patches (with MicroG support) and " +
-                "southstar21 Patches. YouTube Music 9.35.54 is the stable version; 9.51.51 " +
-                "is experimental and needs Morphe Patches 2.7 and Morphe Manager 2.11, or newer.",
+                "southstar21 Patches. YouTube Music 9.40.51 is the stable version and needs Morphe " +
+                "Patches 2.9 or newer; with Morphe Patches 2.8 use 9.35.54. 9.51.51 is experimental.",
         )
     }
 }

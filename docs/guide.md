@@ -6,7 +6,7 @@ Every patch with its settings and how it works. For what the patches are and how
 
 **YouTube and YouTube Music** sign in to Google only through **MicroG support** from Morphe Patches (called GmsCore support before 2.8), which Morphe Manager ships with, and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). Turn on **Expert mode** in Morphe Manager (Settings, Patching), patch with both sources ticked, and install MicroG-RE when the app asks. Without MicroG support, patching stops with a message saying so.
 
-**Which YouTube Music version:** 9.35.54 is the one to pick, the newest that Morphe Patches call stable. Pick 9.51.51 only if you want the newer app and can live with a few rough edges: it's experimental in Morphe Patches and here, needs Morphe Patches 2.7 and Morphe Manager 2.11, or newer, and Morphe Manager only offers it once experimental versions are on. Android doesn't install an older version over a newer one, so going back from 9.51.51 to 9.35.54 means uninstalling the patched app first, which also clears its settings and downloads.
+**Which YouTube Music version:** 9.40.51 is the one to pick, the newest that Morphe Patches call stable. It needs Morphe Patches 2.9 or newer; with 2.8, pick 9.35.54. Pick 9.51.51 only if you want the newer app and can live with a few rough edges: it's experimental in Morphe Patches and here, needs Morphe Patches 2.7 and Morphe Manager 2.11, or newer, and Morphe Manager only offers it once experimental versions are on. Android doesn't install an older version over a newer one, so going back from 9.51.51 to one of the others means uninstalling the patched app first, which also clears its settings and downloads.
 
 **Instagram with HushGram or Piko:** both can be patched in together, but a few of their settings overlap with these patches (HushGram's Glass tab bar and our navigation bar, for one). **Compatibility** in the patches menu lists the ones you have on, and for each one you pick whose to keep, yours or these. Turning one on in HushGram's settings shows a warning, and you can keep it or turn it straight back off. Where HushGram or Piko takes over something these patches would change, like the tab bar, the share menu, the font or the accent color, ours stands down and the page says so. HushGram 0.0.27 is tested on Instagram 460. Piko 3.13.0 supports Instagram 458 and these patches 460, so no version works with both right now: on 460 only two of Piko's patches apply.
 
@@ -418,7 +418,7 @@ Glass bends what's behind it on Android 13 and newer. Android 12 gets the blur w
 
 ### Liquid Glass navigation bar (YouTube)
 
-[The floating bar](#the-bar-in-reddit-x-youtube-and-pinterest) for YouTube 21.35.448, on Android 10 or newer. The mini player stands above it.
+[The floating bar](#the-bar-in-reddit-x-youtube-and-pinterest) for YouTube 21.40.166, on Android 10 or newer, and for 21.35.448 if you're still on Morphe Patches 2.8. The mini player stands above it.
 
 - **What it needs:** *MicroG support* from Morphe Patches and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE), like YouTube Music. Turn on **Expert mode** in Morphe Manager and patch with both sources ticked. Without it, patching stops with a message saying so.
 - **Where to set it up:** the southstar21 Patches row at the top of YouTube's settings, or hold Home.

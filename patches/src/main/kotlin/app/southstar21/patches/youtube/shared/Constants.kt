@@ -17,8 +17,13 @@ object Constants {
             "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
         ),
         targets = listOf(
-            // The version Morphe Patches call stable. The bar's flags and its room are found by
-            // their numbers and shapes, so no "any version" target.
+            // The newest version Morphe Patches call stable (from their 2.9). The bar's flags and its
+            // room are found by their numbers and shapes, so no "any version" target.
+            AppTarget(
+                version = "21.40.166",
+                minSdk = 29,
+            ),
+            // The stable version of Morphe Patches 2.8, which don't know 21.40.166 yet.
             AppTarget(
                 version = "21.35.448",
                 minSdk = 29,

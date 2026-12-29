@@ -19,7 +19,11 @@ object Constants {
             // apply or hook a method that only looks the same (on 9.46.51, Player tweaks loses its
             // seek bar, times and button sizes). Unlike Instagram, there's no "any version" target.
             //
-            // The newest version Morphe Patches call stable, the one to recommend.
+            // The newest version Morphe Patches call stable, the one to recommend (from their 2.9).
+            AppTarget(
+                version = "9.40.51",
+            ),
+            // The stable version of Morphe Patches 2.8, which don't know 9.40.51 yet.
             AppTarget(
                 version = "9.35.54",
             ),
