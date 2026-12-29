@@ -55,7 +55,7 @@ The Morphe Gradle plugin needs a GitHub token with `read:packages`, see the [Mor
 - Run the tests before pushing: `./gradlew :buildSrc:test test` (JUnit, with the same token as the build and the Android SDK) and `node --test .github/scripts/*.test.mjs` (the release scripts, nothing to install). Tests for extension code go in `extensions/<app>/src/test/java/` and run on the JVM against Android's stubs, so keep them to plain logic.
 - Don't edit generated files by hand: `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md` or the patch list in the README (between `PATCHES_START` and `PATCHES_END`). Releases rewrite them. A patch's description in the README table and in Morphe Manager is the `description` of its Kotlin patch, so change it there; `./gradlew generatePatchesList` and `.github/scripts/generate_patches_readme.py` bring the two files up to date.
 - Menu text is written in English in the code and translated from `i18n/` (see [i18n/README.md](i18n/README.md)). A sentence with a value in it is `Tr.f("%s changes", count)`, never `count + " changes"`. After changing menu text run `node .github/scripts/i18n.mjs sync`, which CI checks.
-- Patch options in Kotlin (`intOption`, `booleanOption`) only set where the matching in-app setting starts. Say so in the option's description, and keep the README's option table in step.
+- Patch options in Kotlin (`intOption`, `booleanOption`) only set where the matching in-app setting starts. Say so in the option's description, and keep the option table in [the guide](docs/guide.md) in step.
 
 <details>
 <summary>Repository layout</summary>
@@ -81,7 +81,7 @@ extensions/<app>/        Java code injected into the app, one Gradle module per 
 3. Put its extension code in `extensions/<app>/src/main/java/app/southstar21/extension/<app>/<patch>/`.
 4. Keep the extension class's descriptor in a `const val` (`private const val EXTENSION_CLASS = "Lapp/southstar21/extension/<app>/<patch>/<Class>;"`) and write each smali reference to it as one string, like `"invoke-static { v0 }, $EXTENSION_CLASS->hook(Landroid/view/View;)V"`. `checkExtensionReferences` (part of `buildAndroid`) reads those strings from the compiled patches and checks every class, method and field against the extension's dex, so a renamed Java method fails the build instead of the app. A reference built at patch time from pieces it can't see whole isn't checked.
 5. If a hook may legitimately be missing on some app version, find it with `optionalHook` (`OptionalHooks.kt`) and, after adding, renaming or removing one, update the expected lists in `.github/hooks/` from a patch run's log (`.github/scripts/check_hooks.sh` checks them).
-6. Describe the patch in its Kotlin `description`, then check the README: it has a section for each patch, and the table above it is generated from the descriptions. Add the patch to the bug report form's list in `.github/ISSUE_TEMPLATE/bug_report.yml`.
+6. Describe the patch in its Kotlin `description`, then check [the guide](docs/guide.md): it has a section for each patch, and the README's table is generated from the descriptions. Add the patch to the bug report form's list in `.github/ISSUE_TEMPLATE/bug_report.yml`.
 7. Commit with a conventional commit message that names the app, as above.
 
 </details>
@@ -115,7 +115,7 @@ On top of the steps above:
 1. Change or add the version in `<app>/shared/Constants.kt` (Instagram also keeps its "any version" target).
 2. Add the APKM (or the APK, for a version APKMirror has as one) as a release tagged `<app folder>-<version>` in the test-apks repository, one file per version code, named as APKMirror does (`<package>_<version>-<version code>_....apkm` or `.apk`). `verify.yml` patches every version `patches-list.json` lists.
 3. Patch it, then copy the `HOOK` lines of the CLI's output into `.github/hooks/<app>-<version>-<version code>.txt`.
-4. Search the Java extensions and the README for the old version: `compat/Compatibility.java` names the HushGram and Piko versions the Compatibility pages were tried with.
+4. Search the Java extensions, the README and the guide for the old version: `compat/Compatibility.java` names the HushGram and Piko versions the Compatibility pages were tried with.
 5. Commit as `bump(<app>): ...`.
 
 </details>
