@@ -13,6 +13,7 @@ if [ ! -f "$bundle" ]; then
   echo "::error title=No verified bundle::$bundle was not built by this run, so $version is not released" >&2
   exit 1
 fi
+"$(dirname "$0")/check_bundle.sh" "$bundle"
 
 sed -i.bak -E "s/^version *=.*/version = $version/" gradle.properties
 rm gradle.properties.bak
