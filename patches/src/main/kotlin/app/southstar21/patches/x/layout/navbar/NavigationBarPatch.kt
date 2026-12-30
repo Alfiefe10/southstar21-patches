@@ -52,6 +52,7 @@ val xNavigationBarPatch = bytecodePatch(
         val look = findTabLook(pill, landing)
         val haze = findHaze(pill)
         val post = findPostButton(look, pill)
+        val wide = findWideScreen()
 
         fillComposeStubs(pill, expand)
         fillSides(sides)
@@ -111,6 +112,7 @@ val xNavigationBarPatch = bytecodePatch(
             """,
         )
         hookPostButton(post)
+        hookWideScreen(wide, NAV_BAR)
         markExtensionIncluded(NAV_BAR)
     }
 }

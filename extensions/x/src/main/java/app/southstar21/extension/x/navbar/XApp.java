@@ -132,7 +132,7 @@ public final class XApp extends BarApp {
 
     @Override
     public List<Setting> ownBehavior() {
-        return Collections.singletonList(PostButton.IN_BAR);
+        return Arrays.asList(PostButton.IN_BAR, NavBar.ON_WIDE);
     }
 
     /** X has a theme setting of its own. */

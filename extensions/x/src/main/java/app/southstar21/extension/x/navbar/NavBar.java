@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.southstar21.extension.shared.bar.BarSettings;
+import app.southstar21.extension.shared.bar.BooleanSetting;
 import app.southstar21.extension.shared.bar.SideLook;
 import app.southstar21.extension.x.Safe;
 import app.southstar21.extension.x.XHooks;
@@ -28,6 +29,10 @@ import kotlin.jvm.functions.Function1;
  */
 @SuppressWarnings("unused")
 public final class NavBar {
+    static final BooleanSetting ON_WIDE = new BooleanSetting("x_bar_on_wide_screens", "Bar on wide screens",
+            "On a tablet or an unfolded phone, X looks as on a phone, with this bar instead of tabs at the side.",
+            true, false);
+
     private static final Latch LATCH = new Latch(NavBar::onFailed);
     /**
      * A Compose state: whether our view stands in the bar's place. The answer {@link #pill} gives is
@@ -38,6 +43,8 @@ public final class NavBar {
     private static Object ours;
     /** What {@link #ours} was last set to, for those who ask outside of the bar. */
     private static volatile boolean up;
+    /** Whether X takes every screen for a phone's in this run of the app. */
+    private static volatile boolean narrow;
     /** Whether the last bar X composed was ours. */
     private static volatile boolean shows;
     /** The bar, as long as something of X's holds the place it stands in. */
@@ -62,6 +69,7 @@ public final class NavBar {
         // Noted before the first frame with it: a crash of X's own code, on ours, is one nothing here can catch.
         if (on) LastRun.up(activity);
         up = on;
+        narrow = on && ON_WIDE.get();
         ours = Bridge.newState(on);
         PostButton.start();
         if (on) Safe.hook("Coloring the post button", () -> PostButton.dress(activity));
@@ -73,6 +81,11 @@ public final class NavBar {
     /** Whether X lays its page out for its glass bar, which floats over the page: {@code theirs} is X's own answer. */
     public static boolean glassLayout(boolean theirs) {
         return hosts() || theirs;
+    }
+
+    /** Whether X has its tabs at the side and pages beside each other: {@code theirs} is X's own answer. */
+    public static boolean wide(boolean theirs) {
+        return theirs && !(narrow && LATCH.holds());
     }
 
     /** X composes the page with the bar. {@code badges} has the tabs and what's on them. */
