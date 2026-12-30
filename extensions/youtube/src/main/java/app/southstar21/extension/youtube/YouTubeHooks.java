@@ -51,7 +51,7 @@ public final class YouTubeHooks {
         welcomed = true;
         start("Settings menu", () -> PatchesMenu.afterRestart(activity, YouTubeApp.MENU));
         start("Settings export", () -> MorpheExport.start( // i18n: skip
-                "app.morphe.extension.youtube.settings.Settings",
+                "app.morphe.extension.youtube.settings.Settings", MorpheExport.SETTINGS,
                 YouTubeApp.INSTANCE.settings(activity.getApplicationContext()), BarSettings.types()));
     }
 

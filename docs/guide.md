@@ -487,4 +487,4 @@ YouTube Music gets the same menu, in its dark colors, behind a sliders button ne
 
 Reddit, X, YouTube and Pinterest have a menu of the same kind, opened from a **southstar21 Patches** card in the app's own settings. It has the bar's style and garages, a **Compatibility** page for each of the other patch sets, a search, its own language, **Restart** and **Reset all settings**.
 
-In YouTube and YouTube Music, Morphe Patches' own settings export carries this menu's settings too, as `southstar21_patches`, and importing it brings them back after a restart. So does their auto-export. Saved looks and pictures aren't in it.
+In YouTube and YouTube Music, Morphe Patches' own settings export carries this menu's settings too, as `southstar21_patches` (and `southstar21_patches_bar` for YouTube Music's Solid and Expressive bars), and importing it brings them back after a restart. So does their auto-export. Saved looks and pictures aren't in it.

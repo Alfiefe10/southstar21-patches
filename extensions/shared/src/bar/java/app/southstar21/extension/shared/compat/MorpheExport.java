@@ -5,7 +5,10 @@ import android.util.Log;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Puts this menu's settings in Morphe Patches' settings export, so their export, import and auto-export
@@ -14,27 +17,32 @@ import java.util.Map;
  */
 public final class MorpheExport {
     private static final String TAG = "southstar21";
-    private static final String KEY = "southstar21_patches";
+    /** The key in their export of this menu's settings. */
+    public static final String SETTINGS = "southstar21_patches";
+    /** The key of the bar's, where they're in a file of their own. */
+    public static final String BAR = "southstar21_patches_bar";
     private static final String SHARED = "app.morphe.extension.shared.settings.";
 
     /** Held here, because SharedPreferences only holds listeners weakly. */
-    private static SharedPreferences.OnSharedPreferenceChangeListener listener;
-    private static boolean started;
+    private static final Map<String, SharedPreferences.OnSharedPreferenceChangeListener> LISTENERS = new HashMap<>();
+    private static final Set<String> STARTED = new HashSet<>();
 
     private MorpheExport() {
     }
 
     /**
-     * Call once Morphe Patches' own classes are ready, so not before the main screen is there.
+     * Call once Morphe Patches' own classes are ready, so not before the main screen is there. Once for each
+     * file with settings; again for the same {@code key} does nothing.
      *
      * @param settingsClass their settings for this app, which registers every one of them
+     * @param key           {@link #SETTINGS} or {@link #BAR}
      * @param ours          the preferences this menu's settings are in
      * @param known         the settings in them by key, with the type each is stored as. Whatever else is
      *                      kept there stays out both ways, like Community's sign-in and the agreement
      */
-    public static synchronized void start(String settingsClass, SharedPreferences ours, Map<String, Class<?>> known) {
-        if (started || ours == null) return;
-        started = true;
+    public static synchronized void start(String settingsClass, String key, SharedPreferences ours,
+            Map<String, Class<?>> known) {
+        if (ours == null || !STARTED.add(key)) return;
         try {
             ClassLoader loader = MorpheExport.class.getClassLoader();
             Class.forName(settingsClass, true, loader);
@@ -44,7 +52,7 @@ public final class MorpheExport {
             Method save = setting.getMethod("save", Object.class);
             // Needs a restart: the settings are read into memory as the app starts.
             Object text = Class.forName(SHARED + "StringSetting", true, loader)
-                    .getConstructor(String.class, String.class, boolean.class).newInstance(KEY, "", true);
+                    .getConstructor(String.class, String.class, boolean.class).newInstance(key, "", true);
 
             setting.getMethod("addImportExportCallback", callback).invoke(null,
                     Proxy.newProxyInstance(loader, new Class<?>[]{callback}, (proxy, method, args) -> {
@@ -58,7 +66,8 @@ public final class MorpheExport {
             // Emptied first, so that Morphe sees a change: an auto-export may have run before this.
             setting.getMethod("resetToDefault").invoke(text);
             save(save, text, ours, known);
-            listener = (prefs, key) -> save(save, text, ours, known);
+            SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, changed) -> save(save, text, ours, known);
+            LISTENERS.put(key, listener);
             ours.registerOnSharedPreferenceChangeListener(listener);
         } catch (ClassNotFoundException e) {
             // No Morphe Patches in this app.
