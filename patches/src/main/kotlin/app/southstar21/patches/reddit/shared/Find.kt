@@ -35,9 +35,10 @@ internal fun <T> Collection<T>.theOnly(what: String): T = singleOrNull() ?: thro
 /** What must be there, or a failed patch run that names [what] is missing. */
 internal fun <T : Any> T?.orChanged(what: String): T = this ?: throw PatchException("Reddit changed: $what isn't there. This version of Reddit isn't supported.")
 
-/** The only class holding the string [text], and matching [filter]. */
+/** The only class of the app holding the string [text], and matching [filter]. Those that patches bring along don't count. */
 context(patchContext: BytecodePatchContext)
-internal fun classWithString(text: String, filter: (ClassDef) -> Boolean = { true }): ClassDef = patchContext.classDefByStrings(text, StringComparisonType.EQUALS).distinctBy { it.type }.filter(filter)
+internal fun classWithString(text: String, filter: (ClassDef) -> Boolean = { true }): ClassDef = patchContext.classDefByStrings(text, StringComparisonType.EQUALS).distinctBy { it.type }
+    .filter { !it.type.startsWith("Lapp/") && filter(it) }
     .theOnly("class with \"$text\"")
 
 /** The class of [type], which something found earlier refers to. */

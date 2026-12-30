@@ -11,6 +11,7 @@ import app.southstar21.extension.reddit.BuildConfig;
 import app.southstar21.extension.reddit.compat.Compatibility;
 import app.southstar21.extension.shared.bar.BarApp;
 import app.southstar21.extension.shared.bar.BarTab;
+import app.southstar21.extension.shared.bar.Setting;
 import app.southstar21.extension.shared.community.CommunityApp;
 import app.southstar21.extension.shared.menu.MenuApp;
 import app.southstar21.extension.shared.menu.MenuCommunity;
@@ -79,6 +80,11 @@ public final class RedditApp extends BarApp {
     @Override
     public List<BarTab> previewTabs(Activity activity) {
         return TabIcons.preview(activity);
+    }
+
+    @Override
+    public List<Setting> ownBehavior() {
+        return Arrays.asList(SidebarOpener.HOLD_HOME, Avatar.PLAIN);
     }
 
     /** Reddit has a theme setting of its own: the color of its bar tells. */

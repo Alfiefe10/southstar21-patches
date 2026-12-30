@@ -188,7 +188,7 @@ public final class RedditPage implements FloatingBar.Listener {
     private void followBar() {
         boolean changed = BarHooks.tabs.takeChanged() | Avatar.takeChanged();
         if (!BarHooks.tabs.complete()) return;
-        // Morphe can leave Reddit's bar with a single tab, or seven: that one stays Reddit's.
+        // Other patches can leave Reddit's bar with a single tab, or seven: that one stays Reddit's.
         boolean ours = BarHooks.tabs.fit();
         StockBar.setAway(ours);
         if (!ours) {
@@ -284,14 +284,19 @@ public final class RedditPage implements FloatingBar.Listener {
         });
     }
 
-    /** Reddit's own where it has one (the accounts, on the profile). Home, where it has none, opens our menu. */
+    /**
+     * Reddit's own where it has one (the accounts, on the profile). Home, where it has none, opens our menu, or
+     * the sidebar with the switch for that on.
+     */
     @Override
     public boolean onHold(BarTab tab) {
         boolean[] did = new boolean[1];
         guarded(() -> {
             Tabs.Tab theirs = BarHooks.tabs.find(tab.id);
             if (theirs == null) return;
-            if (theirs.hold != null) {
+            if ("Home".equals(theirs.kind) && SidebarOpener.HOLD_HOME.get()) {
+                did[0] = SidebarOpener.open(activity);
+            } else if (theirs.hold != null) {
                 theirs.hold.invoke();
                 did[0] = true;
             } else if ("Home".equals(theirs.kind)) {

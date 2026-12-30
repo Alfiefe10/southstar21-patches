@@ -11,6 +11,7 @@ import java.util.List;
 import app.southstar21.extension.reddit.Bridge;
 import app.southstar21.extension.reddit.RedditHooks;
 import app.southstar21.extension.reddit.SettingsCard;
+import app.southstar21.extension.reddit.compat.BinocularsSettings;
 import app.southstar21.extension.reddit.compat.Compatibility;
 import app.southstar21.extension.shared.bar.BarSettings;
 import app.southstar21.extension.shared.bar.FloatingBar;
@@ -47,7 +48,7 @@ public final class BarHooks {
         on = false;
         if (!isIncluded() || !BarSettings.ON.get()) return;
         if (Compatibility.barYields(context)) {
-            Log.i(RedditHooks.TAG, "Navigation bar: Morphe's shows, ours stays away");
+            Log.i(RedditHooks.TAG, "Navigation bar: that of other patches shows, ours stays away");
             return;
         }
         if (!CrashGuard.allows(context)) return;
@@ -126,7 +127,7 @@ public final class BarHooks {
         try {
             Object kind = Bridge.tabOf(click);
             tabs.add(new Tabs.Tab(String.valueOf(Bridge.itemLabel(item)),
-                    kind instanceof Enum ? ((Enum<?>) kind).name() : null, selected, spoken, click, hold, icon,
+                    Tabs.kind(kind instanceof Enum ? ((Enum<?>) kind).name() : null, BinocularsSettings.installed()), selected, spoken, click, hold, icon,
                     badge != null));
         } catch (Throwable t) {
             giveUp("A tab can't be read", t); // i18n: skip
@@ -167,6 +168,14 @@ public final class BarHooks {
         } catch (Throwable t) {
             return color;
         }
+    }
+
+    /**
+     * Whether Reddit may put its tabs in a rail at the side of a wide window, an unfolded phone's or a tablet's:
+     * not with our bar, which has them wherever the window is. Reddit then lays its pages out as on a phone.
+     */
+    public static boolean sideRail(boolean allowed) {
+        return allowed && !isOn();
     }
 
     /** The bar's own color, a Compose one: sRGB as ARGB in the high half. */

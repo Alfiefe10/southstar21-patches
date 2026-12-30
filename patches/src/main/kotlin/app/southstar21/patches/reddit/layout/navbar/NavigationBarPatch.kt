@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.southstar21.patches.reddit.misc.extension.redditSharedExtensionPatch
 import app.southstar21.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
 import app.southstar21.patches.reddit.shared.FUNCTION1
+import app.southstar21.patches.reddit.shared.OBJECT
 import app.southstar21.patches.reddit.shared.call
 import app.southstar21.patches.reddit.shared.classOf
 import app.southstar21.patches.reddit.shared.classWithString
@@ -50,9 +51,10 @@ val redditNavigationBarPatch = bytecodePatch(
         val badges = findBadges(bar)
         val avatar = findAvatar()
         val settings = findSettingsList(bar.modifier)
-        val sidebar = findSidebar()
-        val top = findTopPages(bar.modifier)
-        // Without these, the inbox and profiles end above the bar as before.
+        val sidebarHelper = findSidebarHelper()
+        // Without one of these, that part of Reddit stays as it is. The settings have the card in any case.
+        val sidebar = optionalHook(PATCH_NAME, "row in the sidebar") { findSidebar() }
+        val top = optionalHook(PATCH_NAME, "pages behind the status bar") { findTopPages(bar.modifier) }
         val ends = optionalHook(PATCH_NAME, "inbox and profile behind the bar") { findPageEnds(bar.modifier) }
 
         fillComposeStubs(bar, compose)
@@ -63,6 +65,8 @@ val redditNavigationBarPatch = bytecodePatch(
         hookColors(bar)
         hookHeights(bar)
         ends?.let { hookPageEnds(it, bar.modifier) }
+        hookSideRail(bar)
+        hookSidebarHelper(sidebarHelper)
         mutable(bar.bar).addInstructions(
             0,
             """
@@ -107,6 +111,25 @@ private fun hookScreen() {
             // In the return's place, which jumps may lead to.
             replaceInstruction(at, "invoke-static/range { p0 .. p0 }, $HOOKS->screen(Ljava/lang/Object;)V")
             addInstructions(at + 1, "return-void")
+        }
+    }
+}
+
+/** Our bar has the tabs in a wide window too, so there's no rail beside it. */
+context(_: BytecodePatchContext)
+private fun hookSideRail(bar: RedditBar) {
+    mutable(bar.sideRail).apply {
+        instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }.reversed().forEach { at ->
+            val answer = (instructions[at] as OneRegisterInstruction).registerA
+            // In the return's place, which jumps may lead to.
+            replaceInstruction(at, "invoke-static { v$answer }, $HOOKS->sideRail(Z)Z")
+            addInstructions(
+                at + 1,
+                """
+                    move-result v$answer
+                    return v$answer
+                """,
+            )
         }
     }
 }
@@ -339,9 +362,13 @@ private fun fillTabStubs(bar: RedditBar, badges: Badges) {
         )
     }
     // Which tab a click opens, if it's one of Reddit's own.
-    val click = classOf("Lcom/reddit/launch/bottomnav/a;")
     val tab = classWithString("BottomNavTabUiModel(tab=")
+    val click = findClick(tab.type)
     val which = click.fieldOfType(tab.type)
+    val name = tab.fieldOfType(bar.badge.parameters1[0])
+    val around = findClickMaker(click.type)
+    val fields = around?.instanceFields?.filter { it.type == OBJECT }?.toList().orEmpty()
+    if (around != null && fields.isEmpty()) null.orChanged("the tab in a tap on it")
     fillStub(
         BRIDGE,
         "tabOf",
@@ -349,10 +376,25 @@ private fun fillTabStubs(bar: RedditBar, badges: Badges) {
         """
             const/4 v0, 0x0
             instance-of v1, p0, ${click.type}
-            if-eqz v1, :other
+            if-eqz v1, :around
             check-cast p0, ${click.type}
             iget-object v0, p0, $which
-            iget-object v0, v0, ${tab.fieldOfType(bar.badge.parameters1[0])}
+            iget-object v0, v0, $name
+            return-object v0
+            :around
+        """ + (if (around == null) "" else "instance-of v1, p0, ${around.type}\nif-eqz v1, :other\ncheck-cast p0, ${around.type}\n") +
+            fields.withIndex().joinToString("") { (at, field) ->
+                """
+                    iget-object v0, p0, $field
+                    instance-of v1, v0, ${tab.type}
+                    if-eqz v1, :next$at
+                    check-cast v0, ${tab.type}
+                    iget-object v0, v0, $name
+                    return-object v0
+                    :next$at
+                """
+            } + """
+            const/4 v0, 0x0
             :other
             return-object v0
         """,

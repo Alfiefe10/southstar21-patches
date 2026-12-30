@@ -135,6 +135,10 @@ public final class Bridge {
         return null;
     }
 
+    /** Opens the sidebar if {@code helper}'s screen is the one on top. */
+    public static void openSidebar(Object helper, Context context) {
+    }
+
     /** Closes the sidebar if {@code view} is what holds it, and says whether it is. */
     public static boolean closeDrawer(Object view) {
         return false;

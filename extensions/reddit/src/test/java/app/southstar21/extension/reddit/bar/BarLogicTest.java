@@ -96,6 +96,39 @@ public class BarLogicTest {
         assertTrue(StartRule.after(0, false).allowed);
     }
 
+    @Test
+    public void aListBehindTheBarKeepsItsRoom() {
+        assertEquals("down to the screen's bottom", 64f + 24f, PageEnd.room(24f, 64f, 24f), 0f);
+        assertEquals("down to Android's navigation bar", 64f, PageEnd.room(0f, 64f, 24f), 0f);
+        assertEquals("above the bar", 0f, PageEnd.room(-64f, 64f, 24f), 0f);
+        assertEquals("half way behind it", 32f, PageEnd.room(-32f, 64f, 24f), 0f);
+        assertEquals("below the screen, as long as the header is there", 64f + 24f, PageEnd.room(300f, 64f, 24f), 0f);
+        assertEquals("Reddit's own bar is back", 24f, PageEnd.room(24f, 0f, 24f), 0f);
+    }
+
+    @Test
+    public void onlyKnownPagesGoOnBehindTheBar() {
+        String inbox = "com.reddit.unifiedinbox.impl.home.UnifiedInboxScreen";
+        assertTrue(PageEnd.goesOn(inbox, true));
+        assertFalse("its buttons to sign in would be under the bar", PageEnd.goesOn(inbox, false));
+        assertTrue(PageEnd.goesOn("com.reddit.profile.ui.screens.detail.ProfileDetailsScreen", false));
+        assertFalse(PageEnd.goesOn("com.reddit.answers.screens.home.AnswersHomeScreen", true));
+    }
+
+    @Test
+    public void whatBinocularsAddAreShortcuts() {
+        assertEquals(null, Tabs.kind("MyCommunities", true));
+        assertEquals("MyCommunities", Tabs.kind("MyCommunities", false));
+        assertEquals("Home", Tabs.kind("Home", true));
+        Tabs tabs = new Tabs();
+        tabs.order(Arrays.asList("Home", "Search", "Settings"));
+        tabs.add(tab("Home", Tabs.kind("Home", true), true, false));
+        tabs.add(tab("Search", Tabs.kind("MyCommunities", true), false, false));
+        tabs.add(tab("Settings", Tabs.kind("MyCommunities", true), false, false));
+        assertEquals(Arrays.asList("Home", "shortcut:Search", "shortcut:Settings"), ids(tabs));
+        assertEquals("Settings", tabs.find("shortcut:Settings").label);
+    }
+
     private static long offset(float y) {
         return Float.floatToRawIntBits(y) & 0xFFFFFFFFL;
     }
