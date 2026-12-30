@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.southstar21.patches.instagram.misc.extension.sharedExtensionPatch
+import app.southstar21.patches.instagram.shared.ApplicationCreateFingerprint
 import app.southstar21.patches.instagram.shared.ClipsViewerFragmentOnViewCreatedFingerprint
 import app.southstar21.patches.instagram.shared.Constants.COMPATIBILITY_INSTAGRAM
 import app.southstar21.util.markExtensionIncluded
@@ -130,6 +131,14 @@ val liquidGlassNavBarPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onReelsViewerCreated(Landroid/view/View;)V",
         )
 
+        // Chats open in an activity of their own, which a notification, or Android bringing
+        // Instagram back, can start without the main one ever coming up. Optional: without it
+        // those are only watched once the main activity has shown, as before.
+        optionalHook(PATCH_NAME, "chats from the start") { ApplicationCreateFingerprint.method }?.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onApplicationCreated(Landroid/app/Application;)V",
+        )
+
         // Instagram gives short reels no seek bar, or one hidden until you hold the reel, going by
         // a server setting. Its reads go through the extension, which can keep a bar under every
         // reel. Optional: without it Instagram decides, as before.
@@ -188,6 +197,29 @@ val liquidGlassNavBarPatch = bytecodePatch(
                 nop
             """,
         )
+
+        // A tablet or an unfolded phone gets Instagram's tabs at the side, and no bar at the bottom
+        // for ours to take the place of. Its checks for a wide screen can answer no, which gives it
+        // its phone layout. Optional: without it Instagram decides, as before.
+        optionalHook(PATCH_NAME, "wide screens") { WideScreenFingerprint.classDef }?.let { screens ->
+            val checks = wideChecks(screens)
+            check(checks.size == 3) { "${checks.size} checks for a wide screen instead of 3" }
+            screens.methods.filter { method -> checks.any { it.name == method.name && it.parameterTypes == method.parameterTypes } }
+                .forEach { check ->
+                    check.addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static { }, $EXTENSION_CLASS->phoneLayout()Z
+                            move-result v0
+                            if-eqz v0, :instagram_decides
+                            const/4 v0, 0x0
+                            return v0
+                            :instagram_decides
+                            nop
+                        """,
+                    )
+                }
+        }
 
         markExtensionIncluded(EXTENSION_CLASS)
     }

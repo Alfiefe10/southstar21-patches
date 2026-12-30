@@ -99,9 +99,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private boolean failed;
     /** This pre-draw changed a size or margin, so the frame about to be drawn is stale. */
     private boolean relaidOut;
-    private int skippedFrames;
+    private final FrameHold hold = new FrameHold();
     private boolean barWasShown = true;
-    private static final int MAX_SKIPPED_FRAMES = 2;
     /** The selected tab last frame, to notice a page switch. */
     private View lastTab;
     /** After a page switch, the videos under the bar aren't copied for this long. */
@@ -142,9 +141,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     }
 
     private static int instagramId(View view, String name) {
-        android.content.res.Resources res = view.getResources();
-        int id = res.getIdentifier(name, "id", "com.instagram.android");
-        return id != 0 ? id : res.getIdentifier(name, "id", view.getContext().getPackageName());
+        return app.southstar21.extension.instagram.IgIds.find(view.getContext(), name);
     }
 
     /** Installs on Instagram's bar: also routes the window's touches and samples the backdrop. */
@@ -234,14 +231,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (window != null && !preview) TouchRouter.install(window, lens);
 
         if (!preview) REAL.add(this);
-        bar.getViewTreeObserver().addOnPreDrawListener(this);
-        if (!preview) bar.getViewTreeObserver().addOnGlobalLayoutListener(gapKeeper);
+        // A bar that isn't in a window yet is listened to once it is attached: its own observer is
+        // merged into the window's then, and with both every frame ran twice (#188).
+        if (bar.isAttachedToWindow()) listen();
         bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
-                if (failed) return;
-                v.getViewTreeObserver().addOnPreDrawListener(LiquidGlassController.this);
-                if (!preview) v.getViewTreeObserver().addOnGlobalLayoutListener(gapKeeper);
+                if (!failed) listen();
             }
 
             @Override
@@ -252,6 +248,16 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
         });
         enforce();
+    }
+
+    /** Follows the window's frames and layouts, once however often it's called. */
+    private void listen() {
+        ViewTreeObserver observer = bar.getViewTreeObserver();
+        observer.removeOnPreDrawListener(this);
+        observer.addOnPreDrawListener(this);
+        if (preview) return;
+        observer.removeOnGlobalLayoutListener(gapKeeper);
+        observer.addOnGlobalLayoutListener(gapKeeper);
     }
 
     /** Layout params matching the bar's position, taller by {@code extraTop} (the lens centers itself). */
@@ -406,7 +412,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         }
         if (paused || !bar.isAttachedToWindow() || bar.getVisibility() != View.VISIBLE
                 || styleSource.get().solid) return;
-        glass.getPill().round(sampleRect);
+        glass.getArea().round(sampleRect);
         // What the window shows now has the last change in it: the samples taken while it
         // changed copied the frame before.
         if (!sampler.sampleNow(sampleRect, dp(20))) {
@@ -561,7 +567,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 }
             }
             if (bar.getVisibility() == View.VISIBLE && !preview && !solid && live) {
-                glass.getPill().round(sampleRect);
+                glass.getArea().round(sampleRect);
                 sampler.maybeSample(sampleRect, dp(20));
                 // These samples copy the frame before this one: one more once it has settled.
                 sampleSoon();
@@ -581,15 +587,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         }
         // A frame drawn now would still show the old layout: the reel's video blanks and the
         // feed and reel swap back and forth while it opens or closes. Skip it and draw once the
-        // new layout is in. The cap keeps a fight with Instagram from stalling drawing.
+        // new layout is in. FrameHold keeps a fight with Instagram from stalling drawing.
         // A preview has no video to blank: it draws every frame, which keeps a slider being
         // dragged in step with the finger.
-        if (relaidOut && !preview && skippedFrames < MAX_SKIPPED_FRAMES) {
-            skippedFrames++;
-            return false;
-        }
-        skippedFrames = 0;
-        return true;
+        return preview || !hold.hold(relaidOut, android.view.animation.AnimationUtils.currentAnimationTimeMillis());
     }
 
     /** The state of the views below the bar last frame (see {@link #contentChanged}). */

@@ -6,6 +6,7 @@ import android.content.res.TypedArray;
 import android.view.View;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import app.southstar21.extension.shared.bar.BarApp;
@@ -17,6 +18,8 @@ import app.southstar21.extension.shared.community.CommunityApp;
 import app.southstar21.extension.shared.menu.MenuApp;
 import app.southstar21.extension.shared.menu.MenuCommunity;
 import app.southstar21.extension.shared.menu.Overlap;
+import app.southstar21.extension.shared.menu.Partner;
+import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.youtube.compat.Compatibility;
 
 /** YouTube, as the bar kit and the settings menu know it. */
@@ -35,8 +38,15 @@ public final class YouTubeApp extends BarApp {
         }
 
         @Override
-        public String checkedWith() {
-            return Compatibility.CHECKED_WITH;
+        public List<Partner> partners() {
+            return Collections.singletonList(Partner.of(Partner.MORPHE)
+                    .installed(Compatibility::morpheInstalled)
+                    .opens(Compatibility::openMorphe));
+        }
+
+        @Override
+        public String patchSets() {
+            return Compatibility.APP;
         }
 
         @Override

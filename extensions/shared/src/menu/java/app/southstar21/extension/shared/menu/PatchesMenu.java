@@ -592,6 +592,14 @@ public final class PatchesMenu {
         if (scrim != null && scrim.getVisibility() != View.VISIBLE) scrim.setVisibility(View.VISIBLE);
     }
 
+    private Runnable afterClose;
+
+    /** Closes the menu, then runs {@code then} in the app, e.g. to open another set's settings. */
+    void closeThen(Runnable then) {
+        afterClose = then;
+        close();
+    }
+
     /** Shrinks the menu back into its button, the app coming back with it, then closes it. */
     void close() {
         if (closing) return;
@@ -601,6 +609,7 @@ public final class PatchesMenu {
         long duration = Math.max(200, Math.round(440 * Math.min(1f, openProgress)));
         refreshBackdrop(() -> animateOpen(0f, duration, () -> {
             if (dialog.isShowing()) dialog.dismiss();
+            if (afterClose != null) afterClose.run();
         }));
     }
 
@@ -896,6 +905,15 @@ public final class PatchesMenu {
         backTop.setClipToOutline(true);
     }
 
+    private float backRadius;
+    /** The dragged page's rounded corners, one outline for every move of the finger. */
+    private final android.view.ViewOutlineProvider backOutline = new android.view.ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, android.graphics.Outline outline) {
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), backRadius);
+        }
+    };
+
     /** The page shrinks a little (never grows) and moves with the finger, rounding its corners. */
     private void dragBack(float progress, boolean fromRight) {
         if (backTop == null) return;
@@ -905,13 +923,9 @@ public final class PatchesMenu {
         backTop.setScaleX(scale);
         backTop.setScaleY(scale);
         backTop.setTranslationX((fromRight ? -1 : 1) * dp(40) * eased);
-        float radius = dp(28) * eased;
-        backTop.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, android.graphics.Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
-            }
-        });
+        backRadius = dp(28) * eased;
+        if (backTop.getOutlineProvider() != backOutline) backTop.setOutlineProvider(backOutline);
+        else backTop.invalidateOutline();
         backBelow.setTranslationX(-slide() * width * 0.3f * (1f - eased * 0.6f));
         backBelow.setAlpha(0.6f + 0.25f * eased);
     }

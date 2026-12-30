@@ -99,17 +99,21 @@ final class ChatGlass {
     }
 
     /**
-     * Called from the main activity, whatever the settings: registers once for the activities
-     * chats open in, and watches the main one when Glass chats is on. Each resume checks the
+     * Called from the main activity, whatever the settings: registers for the activities chats
+     * open in, if that isn't done yet, and watches the main one when Glass chats is on. Each resume checks the
      * setting again, so switching it on later works too. Safe to call repeatedly.
      */
     static void watch(Activity activity) {
         mainName = activity.getClass().getName();
-        if (!hooked) {
-            hooked = true;
-            activity.getApplication().registerActivityLifecycleCallbacks(new Hosts());
-        }
+        watch(activity.getApplication());
         if (on()) watchWindow(activity);
+    }
+
+    /** Registers once for the activities chats open in; the setting is read as one comes up. */
+    static void watch(Application app) {
+        if (hooked) return;
+        hooked = true;
+        app.registerActivityLifecycleCallbacks(new Hosts());
     }
 
     private static void watchWindow(Activity activity) {

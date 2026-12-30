@@ -1,5 +1,6 @@
 package app.southstar21.extension.youtube.compat;
 
+import android.app.Activity;
 import android.content.Context;
 
 import java.util.ArrayList;
@@ -7,12 +8,13 @@ import java.util.List;
 
 import app.southstar21.extension.shared.bar.BarSettings;
 import app.southstar21.extension.shared.compat.MorphePreferences;
+import app.southstar21.extension.shared.compat.PatchSets;
 import app.southstar21.extension.shared.menu.Overlap;
 
 /** Where Morphe Patches do something to the navigation bar too, and who gives way. */
 public final class Compatibility {
-    /** Shown on the page. Update when the list was checked with another version. */
-    public static final String CHECKED_WITH = "Checked with Morphe Patches 2.8.0.";
+    /** Which of {@link PatchSets} are for YouTube. */
+    public static final String APP = "youtube";
 
     private static final String PAGE = "Morphe > App > Navigation > Navigation bar > ";
     private static final String GLASS_BAR = "morphe_navigation_bar_glass";
@@ -67,22 +69,34 @@ public final class Compatibility {
 
     // region The page
 
+    public static boolean morpheInstalled() {
+        return STORED.installed();
+    }
+
+    /** Opens Morphe Patches' settings; false when it couldn't. */
+    public static boolean openMorphe(Activity activity) {
+        return MorpheSettings.open(activity);
+    }
+
     public static List<Overlap> overlaps(Context context) {
+        // Listed with or without Morphe Patches in the app: all read as off then.
         List<Overlap> all = new ArrayList<>();
-        if (!STORED.installed()) return all;
 
         String style = MorpheSettings.value(STYLE, "DEFAULT");
         all.add(barClash("Enable glass navigation bar", "Glass", on(GLASS_BAR) && !style.equals(OPAQUE),
                 "Morphe's own glass bar. With it on, theirs shows and this one stays away.",
-                () -> MorpheSettings.set(GLASS_BAR, false)));
+                () -> MorpheSettings.set(GLASS_BAR, false))
+                .topic("Tab bar", "tabs", 0).undo(() -> MorpheSettings.set(GLASS_BAR, true)));
         all.add(barClash("Liquid glass, for the navigation bar", "Glass > Liquid glass",
                 on(LIQUID_GLASS) && on(LIQUID_GLASS_BAR),
                 "Morphe's other glass bar. With it on, theirs shows and this one stays away. Turning it off "
                         + "leaves the rest of their liquid glass on.",
-                () -> MorpheSettings.set(LIQUID_GLASS_BAR, false)));
+                () -> MorpheSettings.set(LIQUID_GLASS_BAR, false))
+                .topic("Glass", "frost", 0).undo(() -> MorpheSettings.set(LIQUID_GLASS_BAR, true)));
         all.add(barClash("Hide navigation bar", "Appearance", on(HIDE_BAR),
                 "Takes the bar away, this one too.",
-                () -> MorpheSettings.set(HIDE_BAR, false)));
+                () -> MorpheSettings.set(HIDE_BAR, false))
+                .topic(null, "hide", 0).undo(() -> MorpheSettings.set(HIDE_BAR, true)));
 
         boolean ours = BarSettings.SHRINK_ON_SCROLL.get();
         all.add(settled("Disable auto-hiding navigation bar", "Appearance", slidesWhileScrolling(context),
@@ -110,6 +124,14 @@ public final class Compatibility {
                 .where("Morphe > App > Appearance").state(Overlap.State.SETTLED, "Works together"));
         all.add(new Overlap("Miniplayer type", "The mini player stands above this bar, whatever its height.")
                 .where("Morphe > Playback > Player > Miniplayer").state(Overlap.State.SETTLED, "Works together"));
+
+        String redesign = "M3-Redesign"; // i18n: skip
+        boolean there = PatchSets.installed(APP, redesign);
+        for (String name : new String[]{"Glass navigation bar blur", "Glass navigation bar spacing & margins"}) { // i18n: skip
+            all.add(new Overlap(name, "Changes Morphe's glass bar. While this bar shows, that one doesn't.").from(redesign)
+                    .state(there ? Overlap.State.SETTLED : Overlap.State.CLEAR,
+                            there ? "Without effect on this bar" : "Not in this build"));
+        }
         return all;
     }
 

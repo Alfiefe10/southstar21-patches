@@ -219,11 +219,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 lastRefresh = now;
                 lastBarPosition[0] = barPosition[0];
                 lastBarPosition[1] = barPosition[1];
-                if (bar.getVisibility() == View.VISIBLE) glass.refreshBackdrop();
+                if (bar.getVisibility() == View.VISIBLE && kit == null) glass.refreshBackdrop();
             }
             tabs.update();
             enforceStripPadding();
-            lens.layout.sync(refresh);
+            if (kit != null) kit.update(lens.layout.followOpenTab(), playerRoom(dockProgress), kitDocked());
+            else lens.layout.sync(refresh);
             // YouTube Music re-applies its own padding (or rebuilds the tabs) when switching tabs.
             // Putting ours back asks for a new layout, but this frame would still be drawn with
             // YouTube Music's: a flash of a full width, squashed bar. Skip it and draw after the
@@ -236,7 +237,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     && (stripPadded || !(strip == stripBefore && stripWasRequested));
             boolean relayout = bar.isShown()
                     && ((!wasRequested && bar.isLayoutRequested()) || stripRequested);
-            if (relayout && !dockMoved && skippedFrames < 3) {
+            // Neither the one another bar comes or goes in: it isn't laid out yet.
+            if ((relayout && !dockMoved || kitChanged) && skippedFrames < 3) {
                 skippedFrames++;
                 return false;
             }
@@ -263,11 +265,64 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
         if (shadow != null && shadow.getAlpha() != 0f) shadow.setAlpha(0f);
 
+        followStyle();
         updateSystemBarInsets();
         enforceGeometry();
         enforceDock();
         enforceStripPadding();
         enforceEdgeBlurs(refresh);
+    }
+
+    /** The solid or Expressive bar in the glass one's place, while one of those is the style. */
+    private KitBar kit;
+    private boolean kitChanged;
+    /** Out of the screen's reach, whatever its width. */
+    private static final float ASIDE = -20000f;
+
+    /** Changes between the glass bar and the kit's as another style is chosen. */
+    private void followStyle() {
+        kitChanged = false;
+        if (preview) return;
+        boolean wanted = styleSource.get().flat != null;
+        if (wanted != (kit != null)) {
+            kitChanged = true;
+            appliedForWidth = -1;
+            if (wanted) {
+                try {
+                    tabs.update();
+                    kit = new KitBar(bar, tabs, density);
+                    endDockJelly();
+                    glass.setOff(true);
+                    lens.setVisibility(View.GONE);
+                } catch (Throwable t) {
+                    KitBar.fail(t);
+                    NavbarStyle.reload();
+                }
+            } else {
+                KitBar gone = kit;
+                kit = null;
+                glass.setOff(false);
+                gone.detach();
+                // The window's touches are this lens's again.
+                android.view.Window window = BackdropSampler.windowOf(bar.getContext());
+                if (window != null) TouchRouter.install(window, lens);
+                WarmUp.start(bar.getRootView());
+            }
+        }
+        // Moved aside rather than hidden: it keeps its room and its icons, and touches beside the
+        // other bar are the page's.
+        float aside = kit != null ? ASIDE : 0f;
+        if (bar.getTranslationX() != aside) bar.setTranslationX(aside);
+    }
+
+    private boolean kitDocked() {
+        NavbarStyle style = styleSource.get();
+        return style.flat != null && style.flat.docked;
+    }
+
+    /** What the docked player with its gap takes of the row, px, while {@code shown} of it is there. */
+    private int playerRoom(float shown) {
+        return Math.round(shown * dp(Dock.widthDp() + Dock.gapDp()));
     }
 
     /**
@@ -322,7 +377,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         float alpha = Math.max(0f, Math.min(1f, 1f - slid)) * (preview ? 1f : Dock.underPlayer());
         if (bottomBlur.getAlpha() != alpha) bottomBlur.setAlpha(alpha);
         // Lightweight glass has no blurred band along the bottom: a whole screen wide blur.
-        boolean wanted = style.bottomBlur && !style.lightweight();
+        boolean wanted = style.bottomBlur && (style.flat != null || !style.lightweight());
         int visibility = barShown && alpha > 0f && wanted ? View.VISIBLE : View.GONE;
         if (bottomBlur.getVisibility() != visibility) {
             bottomBlur.setVisibility(visibility);
@@ -402,7 +457,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 bar.postInvalidateOnAnimation();
             }
         }
-        int margin = Math.round(dockProgress * dp(Dock.widthDp() + Dock.gapDp()));
+        // The kit's bar makes the room itself (see KitBar#update).
+        int margin = kit != null ? 0 : playerRoom(dockProgress);
         if (dockJelly.active() && !dockJelly.tied()) margin = Math.max(0, Math.round(dockJelly.room() * dp(Dock.widthDp() + Dock.gapDp())));
         if (setRightMargin(bar, margin)) dockMoved = true;
         setRightMargin(lens, margin);
@@ -527,7 +583,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         View firstTab = strip != null && strip.getChildCount() > 0 ? strip.getChildAt(0) : null;
         int tabsHeight = firstTab != null && firstTab.getHeight() > 0 ? firstTab.getHeight() : dp(48);
         int lift = firstTab != null ? contentLift(firstTab) : 0;
-        if (appliedForWidth == width && appliedForTabsHeight == tabsHeight && appliedLift == lift) return;
+        int kitSide = kit == null ? 0 : kit.side(playerRoom(1f), kitDocked());
+        if (appliedForWidth == width && appliedForTabsHeight == tabsHeight && appliedLift == lift && appliedKitSide == kitSide) return;
+        appliedKitSide = kitSide;
         appliedForWidth = width;
         appliedForTabsHeight = tabsHeight;
         appliedLift = lift;
@@ -539,6 +597,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         int maxPill = dp(MAX_PILL_WIDTH_DP);
         int usable = width - basePadLeft - basePadRight;
         if (usable - 2 * side > maxPill) side = (usable - maxPill) / 2;
+        if (kit != null) side = kitSide;
         int inner = dp(style.tabInsetDp);
         // The docked player ends where the full width pill would.
         if (!preview) {
@@ -556,7 +615,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         bar.invalidateOutline();
     }
 
-    private int appliedLift;
+    private int appliedLift, appliedKitSide;
 
     /**
      * How far a tab's icon and label sit below the tab's middle, in px: YouTube Music's tabs

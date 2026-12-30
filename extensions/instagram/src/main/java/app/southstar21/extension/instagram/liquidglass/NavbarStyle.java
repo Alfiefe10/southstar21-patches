@@ -167,6 +167,8 @@ final class NavbarStyle {
     /** The glass highlight moves as the phone tilts. */
     final boolean tiltLight;
     final boolean shrinkOnScroll;
+    /** Search has a round piece of its own beside the bar (see {@link SplitBar}). */
+    final boolean searchApart;
     /** Scroll hides the bar. Off means shrink, including when the choice was never stored. */
     final boolean hideOnScroll;
     /** Hide also hides the Android status bar. Off unless the user turns it on. */
@@ -241,6 +243,7 @@ final class NavbarStyle {
         Integer hole = overrides != null ? overrides.get(DEMO_VIDEO_HOLE) : null;
         demoVideoHole = hole != null && hole != 0;
         shrinkOnScroll = b(LiquidGlassNavBarPatch.SHRINK_ON_SCROLL);
+        searchApart = b(LiquidGlassNavBarPatch.SEARCH_APART);
         hideOnScroll = choice(LiquidGlassNavBarPatch.SCROLL_ACTION) == LiquidGlassNavBarPatch.SCROLL_HIDE;
         hideStatusBar = b(LiquidGlassNavBarPatch.HIDE_STATUS_BAR);
     }

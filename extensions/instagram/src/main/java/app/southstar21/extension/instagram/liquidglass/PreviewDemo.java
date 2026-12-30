@@ -107,7 +107,8 @@ final class PreviewDemo {
             } else if (setting == NavbarStyle.SELECTION_SHADE || setting == NavbarStyle.SELECTION_WIDTH
                     || setting == NavbarStyle.SELECTION_INSET || setting == LiquidGlassNavBarPatch.GLASSY_PILL) {
                 a = Act.TAPS;
-            } else if (setting == NavbarStyle.SHRUNK_SIZE || setting == LiquidGlassNavBarPatch.SHRINK_ON_SCROLL) {
+            } else if (setting == NavbarStyle.SHRUNK_SIZE || setting == LiquidGlassNavBarPatch.SHRINK_ON_SCROLL
+                    || setting == LiquidGlassNavBarPatch.SEARCH_APART) {
                 a = Act.SCROLL;
                 fixed.put(LiquidGlassNavBarPatch.SHRINK_ON_SCROLL.key, 1);
                 // The card keeps showing shrink. Hide would slide this bar out of the preview.

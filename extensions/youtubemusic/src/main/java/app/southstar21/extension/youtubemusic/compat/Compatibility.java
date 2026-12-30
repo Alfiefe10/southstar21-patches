@@ -102,6 +102,10 @@ public final class Compatibility {
             }
         }
 
+        public String id() {
+            return id;
+        }
+
         /** Where to find it: "In Morphe Patches' settings > Navigation > Navigation bar". */
         public String path() {
             return Tr.f("In Morphe Patches' settings > %s", where);
@@ -192,6 +196,11 @@ public final class Compatibility {
         }
     }
 
+    /** What Morphe Patches has stored under {@code key}, as text, or {@code fallback}. */
+    public static String morpheText(String key, String fallback) {
+        return MorpheSettings.text(key, fallback);
+    }
+
     /** Whether the Morphe Patches choice stored under {@code key} is in this app and isn't {@code fallback}. */
     public static boolean morpheChanged(String key, String fallback) {
         try {
@@ -204,6 +213,16 @@ public final class Compatibility {
     /** Whether Morphe Patches' YouTube Music extension is in this app. */
     public static boolean morpheInstalled() {
         return MorpheSettings.installed();
+    }
+
+    /** Turns Morphe Patches' side of {@code clash} back on, for a pick that changes to theirs. */
+    public static void turnOn(Clash clash) {
+        MorpheSettings.turnOn(clash.key);
+    }
+
+    /** Opens Morphe Patches' settings; false when it couldn't. */
+    public static boolean openMorphe(Activity activity) {
+        return MorpheSettings.open(activity);
     }
 
     /** Turns Morphe Patches' side of {@code clash} off. True if YouTube Music needs a restart for it. */

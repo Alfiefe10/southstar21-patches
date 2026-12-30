@@ -24,6 +24,7 @@ import android.widget.TextView;
 import app.southstar21.extension.instagram.PatchRegistry;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.LateRows;
 import app.southstar21.extension.shared.settings.SpringSwitch;
 import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.ArrayList;
@@ -163,7 +164,8 @@ final class MenuSearch {
         LinearLayout results = new LinearLayout(menu.activity);
         results.setOrientation(LinearLayout.VERTICAL);
         list.addView(results);
-        renderResults(results, menu.searchQuery);
+        rows = new LateRows(results);
+        renderResults(results, menu.searchQuery, true);
         clear.setVisibility(menu.searchQuery.isEmpty() ? View.INVISIBLE : View.VISIBLE);
         field.addTextChangedListener(new android.text.TextWatcher() {
             @Override
@@ -178,7 +180,7 @@ final class MenuSearch {
             public void afterTextChanged(android.text.Editable s) {
                 menu.searchQuery = s.toString();
                 clear.setVisibility(menu.searchQuery.isEmpty() ? View.INVISIBLE : View.VISIBLE);
-                renderResults(results, menu.searchQuery);
+                renderResults(results, menu.searchQuery, false);
             }
         });
         field.setOnEditorActionListener((v, actionId, event) -> {
@@ -204,8 +206,13 @@ final class MenuSearch {
         if (imm != null) imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
-    private void renderResults(LinearLayout results, String query) {
+    /** Builds the page's results. */
+    private LateRows rows;
+
+    /** @param atOnce the whole list now, for a page that goes back to where it was scrolled */
+    private void renderResults(LinearLayout results, String query, boolean atOnce) {
         results.removeAllViews();
+        rows.stop();
         String q = query.trim().toLowerCase(java.util.Locale.ROOT);
         List<Hit> all = searchIndex();
         if (q.isEmpty()) {
@@ -267,22 +274,31 @@ final class MenuSearch {
             }
             results.addView(card);
         }
+        List<Runnable> steps = new ArrayList<>();
         boolean anySwitch = false;
         for (Map.Entry<PatchSettings, List<Hit>> entry : byPatch.entrySet()) {
-            results.addView(menu.homeHeading(entry.getKey().pageTitle));
             LinearLayout card = menu.homeCard();
+            steps.add(() -> {
+                results.addView(menu.homeHeading(entry.getKey().pageTitle));
+                results.addView(card);
+            });
             List<Hit> hits = entry.getValue();
             for (int i = 0; i < hits.size(); i++) {
-                if (i > 0) card.addView(menu.homeDivider(false));
-                card.addView(resultRow(hits.get(i), q));
-                anySwitch |= flipsHere(hits.get(i));
+                Hit hit = hits.get(i);
+                boolean first = i == 0;
+                steps.add(() -> {
+                    if (!first) card.addView(menu.homeDivider(false));
+                    card.addView(resultRow(hit, q));
+                });
+                anySwitch |= flipsHere(hit);
             }
-            results.addView(card);
         }
         int count = found.size() + appRows.size();
-        results.addView(menu.homeFootnote(Tr.n(count, "1 setting matches", "%s settings match") + ". "
+        String foot = Tr.n(count, "1 setting matches", "%s settings match") + ". "
                 + Tr.t(anySwitch ? "A switch flips right here; tap a row to open where it lives."
-                        : "Tap one to open where it lives.")));
+                        : "Tap one to open where it lives.");
+        steps.add(() -> results.addView(menu.homeFootnote(foot)));
+        rows.build(steps, atOnce);
     }
 
     private static boolean isStyle(String q) {

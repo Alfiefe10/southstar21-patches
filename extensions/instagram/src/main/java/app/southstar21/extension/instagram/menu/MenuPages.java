@@ -38,6 +38,7 @@ import app.southstar21.extension.instagram.menu.CompatTiles;
 import app.southstar21.extension.instagram.menu.MenuPages;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
 import app.southstar21.extension.instagram.menu.SettingsMenu.LatePage;
+import app.southstar21.extension.shared.settings.LateRows;
 import app.southstar21.extension.instagram.menu.WhatsNew;
 import app.southstar21.extension.instagram.settings.ActionSetting;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
@@ -370,8 +371,18 @@ final class MenuPages {
         return row;
     }
 
+    /** The changelog as a page to open: its later versions only once it has slid in, but at once when it's built again. */
+    SettingsMenu.Page changelogPage() {
+        boolean[] again = {false};
+        return () -> {
+            View page = buildChangelogPage(again[0]);
+            again[0] = true;
+            return page;
+        };
+    }
+
     /** Every version's changes for Instagram, newest first, one card each. */
-    View buildChangelogPage() {
+    private View buildChangelogPage(boolean atOnce) {
         Fluid.Palette p = settingsMenu.pal();
         LinearLayout list = settingsMenu.pageList();
         list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity,
@@ -387,14 +398,19 @@ final class MenuPages {
         LinearLayout cards = new LinearLayout(settingsMenu.activity);
         cards.setOrientation(LinearLayout.VERTICAL);
         int[] shown = {Changelog.installed() != null && Changelog.installed().contains("-") || !anyRelease ? 0 : 1};
+        LateRows rows = new LateRows(cards, SettingsMenu.PUSH_MS);
         Runnable fill = () -> {
             cards.removeAllViews();
+            List<Runnable> steps = new ArrayList<>();
             for (Changelog.Version version : all) {
                 if (anyPre && anyRelease && version.name.contains("-") != (shown[0] == 0)) continue;
-                LinearLayout.LayoutParams cardLp = matchWrap();
-                cardLp.topMargin = dp(12);
-                cards.addView(WhatsNew.releaseCard(settingsMenu.activity, p, version), cardLp);
+                steps.add(() -> {
+                    LinearLayout.LayoutParams cardLp = matchWrap();
+                    cardLp.topMargin = dp(12);
+                    cards.addView(WhatsNew.releaseCard(settingsMenu.activity, p, version), cardLp);
+                });
             }
+            rows.build(steps, atOnce);
         };
         if (anyPre && anyRelease) {
             Fluid.Segmented kinds = new Fluid.Segmented(settingsMenu.activity, p, new String[]{"Pre-releases", "Releases"},
@@ -594,6 +610,8 @@ final class MenuPages {
             list.addView(card);
             list.addView(settingsMenu.sectionFooter(Tr.t("Tap one to see what happens with both on.") + " " + source.tested()));
         }
+
+        DevelopersPage.addAbout(settingsMenu, list, source);
 
         if (installed) {
             list.addView(settingsMenu.sectionHeader(null));
@@ -955,7 +973,7 @@ final class MenuPages {
 
         View built = TextUtils.isEmpty(patch.aboutWhat)
                 ? settingsMenu.page("Patches", patch.title, list, null)
-                : settingsMenu.page("Patches", patch.title, list, null, settingsMenu.topButton("help", "What " + patch.title + " is",
+                : settingsMenu.page("Patches", patch.title, list, null, settingsMenu.topButton("help", Tr.t(patch.title) + ", " + Tr.t("Learn more"),
                 () -> settingsMenu.push(() -> buildAboutPage(patch), true)));
         return tagged(built, patch.title, tile);
     }

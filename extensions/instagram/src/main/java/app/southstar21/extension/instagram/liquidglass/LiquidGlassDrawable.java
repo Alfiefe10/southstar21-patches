@@ -266,6 +266,7 @@ final class LiquidGlassDrawable extends Drawable {
 
     void setSnapshots(SurfaceSnapshots snapshots) {
         this.snapshots = snapshots;
+        if (searchGlass != null) searchGlass.snapshots = snapshots;
     }
 
     SurfaceSnapshots snapshots() {
@@ -400,8 +401,22 @@ final class LiquidGlassDrawable extends Drawable {
     RectF getPill() {
         RectF full = getFullPill();
         pill.set(full);
+        if (fixed != null) {
+            pill.set(fixed);
+            return pill;
+        }
         if (capsule != null && !capsule.expressive().bounds().isEmpty()) {
             pill.set(capsule.expressive().bounds());
+            searchPill.set(capsule.expressive().searchBounds());
+            return pill;
+        }
+        if (apart) {
+            split.set(full.left, full.top, full.right, full.bottom, SplitBar.GAP_DP * density, minimize, minimizeDown,
+                    style.shrunkScale, searchOnLeft);
+            pill.set(split.left, split.top, split.right, split.bottom);
+            searchPill.set(split.searchLeft, split.top, split.searchRight, split.bottom);
+            swell(pill);
+            swell(searchPill);
             return pill;
         }
         if (minimize != 0f || minimizeDown != 0f) {
@@ -409,14 +424,126 @@ final class LiquidGlassDrawable extends Drawable {
             float h = full.height() * scaleY();
             pill.set(full.centerX() - w / 2f, full.bottom - h, full.centerX() + w / 2f, full.bottom);
         }
-        if (swell != 1f) {
-            float cx = pill.centerX(), cy = pill.centerY();
-            float hw = pill.width() * swell / 2f, hh = pill.height() * swell / 2f;
-            pill.set(cx - hw, cy - hh, cx + hw, cy + hh);
-        }
-        if (lean != 0f) pill.offset(lean, 0f);
+        swell(pill);
         return pill;
     }
+
+    private void swell(RectF of) {
+        if (swell != 1f) {
+            float cx = of.centerX(), cy = of.centerY();
+            float hw = of.width() * swell / 2f, hh = of.height() * swell / 2f;
+            of.set(cx - hw, cy - hh, cx + hw, cy + hh);
+        }
+        if (lean != 0f) of.offset(lean, 0f);
+    }
+
+    // region Search on its own
+
+    /** Where the bar and Search's piece beside it are, while {@link #apart} (see {@link SplitBar}). */
+    final SplitBar split = new SplitBar();
+    private boolean apart, searchOnLeft;
+    private final RectF searchPill = new RectF(), area = new RectF();
+    /** Search's piece: the same glass again, drawn at {@link #fixed} by the bar's. */
+    private LiquidGlassDrawable searchGlass;
+    private RectF fixed;
+    /** The bar is handing its state on: nothing of that is a reason to draw another frame. */
+    private boolean handingOn;
+
+    /** Search has a round piece of its own beside the bar, at its {@code onLeft} left end or its right one. */
+    void setApart(boolean apart, boolean onLeft) {
+        if (this.apart == apart && searchOnLeft == onLeft) return;
+        this.apart = apart;
+        searchOnLeft = onLeft;
+        if (!apart) {
+            searchPill.setEmpty();
+            if (searchGlass != null) searchGlass.discardRecordings();
+        }
+        invalidateSelf();
+    }
+
+    /** Search's piece as of the last {@link #getPill}, in the host's coordinates. Empty while it's a tab of the bar. */
+    RectF getSearchPill() {
+        return searchPill;
+    }
+
+    /** What the bar covers, from one of its pieces to the other. */
+    RectF getArea() {
+        area.set(getPill());
+        if (!searchPill.isEmpty()) area.union(searchPill);
+        return area;
+    }
+
+    private void drawSearch(Canvas canvas, boolean stale) {
+        if (searchGlass == null) {
+            searchGlass = new LiquidGlassDrawable(host, density, styleSource);
+            searchGlass.setLoopPart("bar search");
+            searchGlass.snapshots = snapshots;
+            searchGlass.fixed = searchPill;
+            // Its tint easing asks for frames of its own, which the bar draws.
+            searchGlass.setCallback(new Callback() {
+                @Override
+                public void invalidateDrawable(Drawable who) {
+                    if (!handingOn) LiquidGlassDrawable.this.invalidateSelf();
+                }
+
+                @Override
+                public void scheduleDrawable(Drawable who, Runnable what, long when) {
+                }
+
+                @Override
+                public void unscheduleDrawable(Drawable who, Runnable what) {
+                }
+            });
+        }
+        LiquidGlassDrawable to = searchGlass;
+        handingOn = true;
+        try {
+            to.setBounds(getBounds());
+            to.setSouthstar21(southstar21);
+            to.setDark(dark);
+            to.setOverMedia(overMedia);
+            to.setLiquid(liquid);
+            to.setBackdropLuminance(backdropLuminance);
+            // The light under the finger is on the piece the finger is on.
+            to.setGlow(glowX >= searchPill.left && glowX <= searchPill.right ? glow : 0f, glowX);
+            if (stale) to.backdropStale = true;
+        } finally {
+            handingOn = false;
+        }
+        castShadow(canvas);
+        to.draw(canvas);
+    }
+
+    private RenderNode caster;
+    private final Outline cast = new Outline();
+
+    /** The system's shadow under Search's piece. The bar's outline, which casts the other one, can only be one shape. */
+    private void castShadow(Canvas canvas) {
+        float elevation = host.getElevation();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || elevation <= 0f || !canvas.isHardwareAccelerated()) return;
+        if (caster == null) caster = new RenderNode("LiquidGlassSearchShadow");
+        int l = Math.round(searchPill.left), t = Math.round(searchPill.top);
+        int w = Math.round(searchPill.width()), h = Math.round(searchPill.height());
+        if (caster.getWidth() != w || caster.getHeight() != h || !caster.hasDisplayList()) {
+            caster.setPosition(0, 0, w, h);
+            // Only what shows something has a shadow, however faint: the glass covers it.
+            float round = Math.max(0f, h / 2f * style.roundness - 2f);
+            Canvas under = caster.beginRecording();
+            tintPaint.setColor(0x01000000);
+            under.drawRoundRect(2f, 2f, w - 2f, h - 2f, round, round, tintPaint);
+            caster.endRecording();
+        }
+        cast.setRoundRect(0, 0, w, h, h / 2f * style.roundness);
+        cast.setAlpha(Math.min(1f, style.shadow));
+        caster.setOutline(cast);
+        caster.setElevation(elevation);
+        caster.setPosition(l, t, l + w, t + h);
+        canvas.enableZ();
+        canvas.drawRenderNode(caster);
+        canvas.disableZ();
+    }
+
+    // endregion
 
     /** Southstar21 style: {@code swell} scales the pill around its center, {@code lean} moves it in px. */
     void setPaneTransform(float swell, float lean) {
@@ -462,6 +589,7 @@ final class LiquidGlassDrawable extends Drawable {
 
     /** Lets go of the recorded page (switched to Solid, or the bar detached). Made again on the next draw. */
     void discardRecordings() {
+        if (searchGlass != null) searchGlass.discardRecordings();
         if (backdrop == null) return;
         backdrop.discardDisplayList();
         refracted.discardDisplayList();
@@ -488,6 +616,7 @@ final class LiquidGlassDrawable extends Drawable {
         }
         getPill();
         if (pill.width() <= 0 || pill.height() <= 0) return;
+        if (apart) drawSearch(canvas, stale);
         float radius = cornerRadius();
         if (style.solid) {
             // Nothing behind the bar is recorded: an opaque pill, then the same glow and rim.

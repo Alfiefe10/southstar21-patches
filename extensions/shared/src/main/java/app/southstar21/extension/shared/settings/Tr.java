@@ -237,6 +237,12 @@ public final class Tr {
         return own.equals(english) ? english : english + ", " + own;
     }
 
+    /** {@code label} after the flag of {@code code}, in a right to left menu too: a flag counts as a word of its own there. */
+    public static String withFlag(String code, String label) {
+        String flag = flag(code);
+        return flag.isEmpty() ? label : flag + "  \u2068" + label + "\u2069";
+    }
+
     /** English and every translation, for a language picker, in alphabetical order of their English names. */
     public static java.util.List<String> pickerOrder() {
         java.util.List<String> all = new java.util.ArrayList<>();

@@ -77,6 +77,8 @@ public final class PatchIcons {
                 + "C2.8 6.9 7 2.8 12 2.8Z\" fill=\"W\"/>"
                 + "<circle cx=\"8\" cy=\"9.6\" r=\"1.5\" fill=\"C\"/><circle cx=\"12.6\" cy=\"7.4\" r=\"1.5\" fill=\"C\"/>"
                 + "<circle cx=\"16.6\" cy=\"10.4\" r=\"1.5\" fill=\"C\"/><circle cx=\"7.6\" cy=\"14.4\" r=\"1.5\" fill=\"C\"/>");
+        TILES.put(Icons.Glyph.DOWNLOAD, "<rect x=\"4\" y=\"17.4\" width=\"16\" height=\"3.6\" rx=\"1.8\" fill=\"w\"/>"
+                + "<path d=\"M12 4.6v8.6M7.8 9.6l4.2 4.2 4.2-4.2\" stroke=\"W\" stroke-width=\"3\"/>");
         // The rest, in the same style.
         TILES.put(Icons.Glyph.CHECK, "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"W\"/>"
                 + "<path d=\"M7.8 12.3l2.9 2.9 5.6-6\" stroke=\"C\" stroke-width=\"2.4\"/>");

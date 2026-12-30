@@ -78,6 +78,9 @@ final class AlbumArt {
             scaleCover(open, song, glass);
             SpinningCover.apply(activity, root, cover, thumbnail, open, thumbnail != null && drawnByOthers(thumbnail),
                     relayout);
+            CoverLight.apply(activity, root, cover, thumbnail, song && playerAlpha > 0f,
+                    Math.max(0f, 2f * open - 1f) * (1f - FullScreenArt.amount(scrimRef.get())));
+            ButtonGround.apply(PlayerTweaksPatch.actionBar.get(), open > 0f);
 
             boolean changed = false;
             if (relayout) {
@@ -91,6 +94,7 @@ final class AlbumArt {
                 QueueCovers.apply(root);
                 SaveButton.apply(root);
                 PlaybackSpeed.apply(activity, root);
+                TitleHold.apply(root);
             }
             return changed;
         } catch (Throwable t) {

@@ -85,6 +85,14 @@ public final class NavigationBarPatch {
         return original || (active() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM);
     }
 
+    /**
+     * Shorts runs on under a see-through bar in newer versions, on accounts that have it. Ours tells Shorts by
+     * the page ending above it: there it stays dark and in place, whatever the theme and the swipe.
+     */
+    public static boolean shortsBehindBar(boolean original) {
+        return !active() && original;
+    }
+
     // endregion
 
     /** The bar's height wherever YouTube asks for its own, without the navigation bar under it. */
