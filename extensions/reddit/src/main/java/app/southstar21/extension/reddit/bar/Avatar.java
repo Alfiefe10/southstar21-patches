@@ -48,6 +48,11 @@ final class Avatar {
         });
     }
 
+    /** Whether Reddit has named an account: every one has a picture, if only a drawn one. */
+    static boolean signedIn() {
+        return url != null;
+    }
+
     static void start(Activity activity) {
         if (context != null) return;
         context = activity.getApplicationContext();

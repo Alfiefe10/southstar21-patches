@@ -2,10 +2,12 @@ package app.southstar21.extension.reddit.bar;
 
 import android.app.Activity;
 import android.app.Application;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
@@ -234,6 +236,33 @@ public final class RedditPage implements FloatingBar.Listener {
         Object screen = BarHooks.screen();
         Object own = screen == null ? null : Bridge.stackOfScreen(screen);
         return own != null && !Bridge.overlays(own).isEmpty();
+    }
+
+    /** The one in front, or null. */
+    static RedditPage shown() {
+        return shown.get();
+    }
+
+    /** The page over or above the bar, or null while something else is in front of it. */
+    Object front() {
+        Object screen = BarHooks.screen();
+        Object own = screen == null || covered() ? null : Bridge.stackOfScreen(screen);
+        List<?> open = own == null ? null : Bridge.pages(own);
+        return open == null || open.isEmpty() ? null : Bridge.screenOf(open.get(open.size() - 1));
+    }
+
+    /** How much of the screen is left below {@code bottom}, a place in Reddit's Compose view in px. */
+    float belowDp(float bottom) {
+        return compose == null ? 0f : (compose.getHeight() - bottom) / density;
+    }
+
+    /** The height of Android's navigation bar over Reddit's pages. */
+    @SuppressWarnings("deprecation")
+    float navigationBarDp() {
+        WindowInsets insets = compose == null ? null : compose.getRootWindowInsets();
+        if (insets == null) return 0f;
+        return (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                : insets.getSystemWindowInsetBottom()) / density;
     }
 
     /** How far Reddit has slid its bar out: 0 at rest, where it ends at or above the screen's bottom, 1 out of it. */

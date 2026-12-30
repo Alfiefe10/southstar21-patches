@@ -20,18 +20,20 @@ import app.southstar21.patches.reddit.shared.orChanged
 import app.southstar21.patches.reddit.shared.parameters1
 import app.southstar21.patches.reddit.shared.theOnly
 import app.southstar21.util.markExtensionIncluded
+import app.southstar21.util.optionalHook
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 
+private const val PATCH_NAME = "Liquid Glass navigation bar"
 private const val HOOKS = "Lapp/southstar21/extension/reddit/bar/BarHooks;"
 private const val BRIDGE = "Lapp/southstar21/extension/reddit/Bridge;"
 private const val COLOR_AND_SHAPE_SIZE = 9
 
 @Suppress("unused")
 val redditNavigationBarPatch = bytecodePatch(
-    name = "Liquid Glass navigation bar",
+    name = PATCH_NAME,
     description = "Reddit's navigation bar as a floating bar: Liquid Glass, Material 3 Expressive or Solid, " +
         "each with a garage to tune it. Set it up under southstar21 Patches in Reddit's settings.",
 ) {
@@ -50,6 +52,8 @@ val redditNavigationBarPatch = bytecodePatch(
         val settings = findSettingsList(bar.modifier)
         val sidebar = findSidebar()
         val top = findTopPages(bar.modifier)
+        // Without these, the inbox and profiles end above the bar as before.
+        val ends = optionalHook(PATCH_NAME, "inbox and profile behind the bar") { findPageEnds(bar.modifier) }
 
         fillComposeStubs(bar, compose)
         fillPageStubs(pages)
@@ -58,6 +62,7 @@ val redditNavigationBarPatch = bytecodePatch(
 
         hookColors(bar)
         hookHeights(bar)
+        ends?.let { hookPageEnds(it, bar.modifier) }
         mutable(bar.bar).addInstructions(
             0,
             """

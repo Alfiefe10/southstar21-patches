@@ -20,6 +20,7 @@ import app.southstar21.patches.reddit.shared.takes
 import app.southstar21.patches.reddit.shared.theOnly
 import app.southstar21.patches.reddit.shared.toStringCode
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -35,6 +36,7 @@ private const val FEED_FUNCTIONS = "Lcom/reddit/feeds/ui/composables/feed/"
 private const val NAV_STACK = "Lcom/reddit/navstack/"
 private const val STRING = "Ljava/lang/String;"
 private const val LIST = "Ljava/util/List;"
+private const val CONTENT = "Landroidx/compose/runtime/internal/a;"
 
 /** 50 dp, the height of Reddit's bar, which its pages have written out. */
 private const val BAR_DP = 0x42480000
@@ -103,6 +105,16 @@ internal fun findRedditBar(): RedditBar {
     )
 }
 
+
+/** Where the screen puts each page over or above the bar: an object of its own is told the page and its content. */
+context(patchContext: BytecodePatchContext)
+internal fun findPlaces(screen: ClassDef): Method {
+    val entry = classWithString("NavEntry(").type
+    return screen.instanceFields.map { it.type }.distinct().filter { it.startsWith("L") }
+        .mapNotNull(patchContext::classDefByOrNull).flatMap { it.methods }
+        .filter { it.implementation != null && it.returnType == "V" && it.parameters1.take(2) == listOf(entry, CONTENT) }
+        .theOnly("place of the pages")
+}
 /** A color drawn behind something: the modifier, the color, the shape. */
 internal fun Instruction.isBackground(modifier: String): Boolean {
     val call = call ?: return false

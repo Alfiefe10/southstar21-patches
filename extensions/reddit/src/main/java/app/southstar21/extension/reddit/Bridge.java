@@ -49,6 +49,16 @@ public final class Bridge {
         return null;
     }
 
+    /** What Compose keeps free around something, here nothing. */
+    public static Object noPadding() {
+        return null;
+    }
+
+    /** {@code modifier}, keeping {@code padding} free inside of it. */
+    public static Object padded(Object modifier, Object padding) {
+        return null;
+    }
+
     /** {@code modifier} in a layer that {@code block} sets up. */
     public static Object layer(Object modifier, Function1<Object, Object> block) {
         return null;

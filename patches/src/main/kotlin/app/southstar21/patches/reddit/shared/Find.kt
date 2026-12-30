@@ -44,8 +44,11 @@ internal fun classWithString(text: String, filter: (ClassDef) -> Boolean = { tru
 context(patchContext: BytecodePatchContext)
 internal fun classOf(type: String): ClassDef = patchContext.classDefByOrNull(type).orChanged("class $type")
 
-/** The only method of this class matching [filter]. Those Morphe Patches add to Reddit's classes don't count. */
-internal fun ClassDef.method(what: String, filter: (Method) -> Boolean): Method = methods.filter { !it.name.startsWith("patch_") && filter(it) }.theOnly("$what in $type")
+/** Whether other patches added this method to one of Reddit's classes, by how Morphe Patches and bin0culars name theirs. */
+internal val Method.isAdded get() = name.startsWith("patch_") || name.startsWith("bin0_")
+
+/** The only method of this class matching [filter]. Those other patches add to Reddit's classes don't count. */
+internal fun ClassDef.method(what: String, filter: (Method) -> Boolean): Method = methods.filter { !it.isAdded && filter(it) }.theOnly("$what in $type")
 
 /** The only instance field of [fieldType]. */
 internal fun ClassDef.fieldOfType(fieldType: String): Field = instanceFields.filter { it.type == fieldType }.theOnly("$fieldType field in $type")
