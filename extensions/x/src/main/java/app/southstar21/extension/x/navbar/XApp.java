@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.Toast;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -20,6 +21,7 @@ import app.southstar21.extension.shared.menu.MenuApp;
 import app.southstar21.extension.shared.menu.MenuCommunity;
 import app.southstar21.extension.shared.menu.MenuRow;
 import app.southstar21.extension.shared.menu.Overlap;
+import app.southstar21.extension.shared.menu.Partner;
 import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.x.BuildConfig;
 import app.southstar21.extension.x.XHooks;
@@ -40,8 +42,18 @@ public final class XApp extends BarApp {
         }
 
         @Override
-        public String checkedWith() {
-            return Compatibility.CHECKED_WITH;
+        public List<Partner> partners() {
+            Partner swipe = Partner.of(Partner.X_SWIPE);
+            // Its settings are a section of Piko's.
+            if (Compatibility.pikoInstalled()) swipe.opens(Compatibility::openPiko);
+            return Arrays.asList(Partner.of(Partner.PIKO)
+                    .installed(Compatibility::pikoInstalled)
+                    .opens(Compatibility::openPiko), swipe);
+        }
+
+        @Override
+        public String patchSets() {
+            return Compatibility.APP;
         }
 
         @Override

@@ -45,6 +45,11 @@ public final class BarMenu {
      * @param picked runs after a tap picked another
      */
     public static View choice(Activity activity, Runnable picked) {
+        return choice(activity, GarageKind.GLASS, picked);
+    }
+
+    /** The same for an app whose glass bar is its own: {@code glass} is its garage, and draws that style. */
+    public static View choice(Activity activity, GarageSource glass, Runnable picked) {
         Fluid.Palette pal = BarKit.palette(activity);
         float density = activity.getResources().getDisplayMetrics().density;
         LinearLayout row = new LinearLayout(activity);
@@ -63,7 +68,7 @@ public final class BarMenu {
             int style = i;
             LinearLayout one = new LinearLayout(activity);
             one.setOrientation(LinearLayout.VERTICAL);
-            GarageKind kind = GarageKind.of(i);
+            GarageSource kind = i == GLASS ? glass : GarageKind.of(i);
             tiles[i] = new GarageTile(activity, pal, kind, kind.stored());
             StylePicture.detailed(tiles[i]::setPicture);
             one.addView(tiles[i], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Dims.dp(density, TILE_DP)));

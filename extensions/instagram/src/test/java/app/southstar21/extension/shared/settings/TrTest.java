@@ -98,6 +98,8 @@ public class TrTest {
         assertEquals("\uD83C\uDDE7\uD83C\uDDF7", Tr.flag("pt-BR"));
         assertEquals("\uD83C\uDDE9\uD83C\uDDEA", Tr.flag("de"));
         assertEquals("", Tr.flag("fil"));
+        assertEquals("Filipino", Tr.withFlag("fil", "Filipino"));
+        assertEquals("\uD83C\uDDE9\uD83C\uDDEA  \u2068German\u2069", Tr.withFlag("de", "German"));
         assertEquals("\uD83C\uDDF5\uD83C\uDDF9", Tr.flag("pt-PT"));
         assertEquals("\uD83C\uDDE7\uD83C\uDDF7", Tr.flag("pt"));
         assertEquals("\uD83C\uDDE6\uD83C\uDDFF", Tr.flag("az"));

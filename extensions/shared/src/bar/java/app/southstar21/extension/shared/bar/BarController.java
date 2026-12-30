@@ -742,6 +742,34 @@ final class BarController implements ViewTreeObserver.OnPreDrawListener, Guard.F
     /** What the button takes of the bar's width, as last laid out. */
     private int appliedRoom;
 
+    /** What the bar leaves free at its right end for something of the app's, px (see {@link FloatingBar#setRoom}). */
+    private int room, appliedBeside;
+
+    void setRoom(int px) {
+        if (room == px) return;
+        room = bar.room = lens.room = px;
+        lens.expressive().setDockedRoom(px);
+        appliedForWidth = -1;
+        glass.invalidateSelf();
+    }
+
+    /** From the bar's end to the edge it is measured from, were {@code room} px beside it taken: see {@link FloatingBar#margin}. */
+    int marginWith(int room) {
+        BarStyle style = styleSource.get();
+        int usable = bar.getWidth() - Math.max(0, clearLeft) - Math.max(0, clearRight) - (style.docked() ? 0 : room);
+        if (bar.getWidth() <= 0 || style.docked()) return 0;
+        return margin(style, usable, style.expressive == ExpressiveLayout.NONE ? 0
+                : lens.expressive().widthIn(style, usable));
+    }
+
+    /** @param expressive how wide the Expressive bar wants to be, 0 for another */
+    private int margin(BarStyle style, int usable, int expressive) {
+        if (expressive > 0) return Math.max(0, (usable - expressive) / 2);
+        int margin = dp(style.sideMarginDp);
+        int maxPill = dp(MAX_PILL_WIDTH_DP);
+        return usable - 2 * margin > maxPill ? (usable - maxPill) / 2 : margin;
+    }
+
     void setSide(BarSide asked, boolean still) {
         if (asked == null && side == null) return;
         if (side == null) {
@@ -901,7 +929,9 @@ final class BarController implements ViewTreeObserver.OnPreDrawListener, Guard.F
             relaidOut = true;
         }
 
-        int usable = width - clearLeft - clearRight;
+        // The docked bar goes on under what's beside its tabs; the others end before it.
+        int beside = style.docked() ? 0 : room;
+        int usable = width - clearLeft - clearRight - beside;
         // The Expressive bars are as wide as their tabs need, which can change with them.
         int expressiveWidth = style.expressive == ExpressiveLayout.NONE ? 0
                 : lens.expressive().width(style, usable);
@@ -909,29 +939,27 @@ final class BarController implements ViewTreeObserver.OnPreDrawListener, Guard.F
             appliedExpressiveWidth = expressiveWidth;
             appliedForWidth = -1;
         }
-        int margin = dp(style.sideMarginDp);
-        int maxPill = dp(MAX_PILL_WIDTH_DP);
-        if (usable - 2 * margin > maxPill) margin = (usable - maxPill) / 2;
-        if (expressiveWidth > 0) margin = Math.max(0, (usable - expressiveWidth) / 2);
-        int room = sideRoom(style, pill, usable, usable - 2 * margin);
-        boolean sideMoved = room != appliedRoom && appliedForWidth == width;
-        if (room != appliedRoom) {
-            appliedRoom = room;
+        int margin = margin(style, usable, expressiveWidth);
+        int button = sideRoom(style, pill, usable, usable - 2 * margin);
+        boolean sideMoved = button != appliedRoom && appliedForWidth == width || room != appliedBeside;
+        if (button != appliedRoom) {
+            appliedRoom = button;
             appliedForWidth = -1;
         }
+        appliedBeside = room;
         if (appliedForWidth == width) return;
         appliedForWidth = width;
         if (!preview && style.frostedEdge) checkWidth();
 
         int inner = dp(style.tabInsetDp);
         int grow = pill - dp(BarView.HEIGHT_DP);
-        glass.setPillInsets(clearLeft + margin, clearRight + margin, clearBottom + gap);
-        int left = clearLeft + margin + inner, right = clearRight + margin + inner;
-        if (room > 0) {
+        glass.setPillInsets(clearLeft + margin, clearRight + beside + margin, clearBottom + gap);
+        int left = clearLeft + margin + inner, right = clearRight + room + margin + inner;
+        if (button > 0) {
             // The tabs are laid out for where the button will be, and drawn on their way there (see GlassLens).
-            int start = Math.round((usable - side.beside - room) / 2f), end = start + room;
+            int start = Math.round((usable - side.beside - button) / 2f), end = start + button;
             left = clearLeft + inner + (side.left ? end : start);
-            right = clearRight + inner + (side.left ? start : end);
+            right = clearRight + beside + inner + (side.left ? start : end);
         }
         int top = grow / 2, bottom = clearBottom + gap + (grow - grow / 2);
         if (bar.getPaddingLeft() != left || bar.getPaddingTop() != top || bar.getPaddingRight() != right

@@ -5,8 +5,10 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -130,6 +132,32 @@ final class BarView extends LinearLayout {
 
     // endregion
 
+    // region Something of the app's in the bar's row
+
+    /** At the bar's right end, px: touches there aren't the bar's, however far it goes on. */
+    int room;
+    private final Path hole = new Path();
+    private float holeX, holeY, holeSize;
+
+    /** Leaves a circle around {@code x}, {@code y} undrawn, in this view's coordinates; none with a radius of 0. */
+    void setHole(float x, float y, float radius) {
+        if (holeX == x && holeY == y && holeSize == radius) return;
+        holeX = x;
+        holeY = y;
+        holeSize = radius;
+        hole.rewind();
+        if (radius > 0f) hole.addCircle(x, y, radius, Path.Direction.CW);
+        invalidate();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void cutHole(Canvas canvas) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) canvas.clipOutPath(hole);
+        else canvas.clipPath(hole, android.graphics.Region.Op.DIFFERENCE);
+    }
+
+    // endregion
+
     // region Guarded, see Guard
 
     @Override
@@ -157,7 +185,12 @@ final class BarView extends LinearLayout {
         if (guard.broken() || getWidth() == 0 || getHeight() == 0) return;
         int depth = canvas.getSaveCount();
         try {
+            if (holeSize > 0f) {
+                canvas.save();
+                cutHole(canvas);
+            }
             super.draw(canvas);
+            canvas.restoreToCount(depth);
         } catch (Throwable t) {
             guard.caught(t, canvas, depth);
         }
@@ -171,7 +204,7 @@ final class BarView extends LinearLayout {
     public boolean onTouchEvent(MotionEvent event) {
         if (!(getBackground() instanceof GlassDrawable)) return super.onTouchEvent(event);
         RectF pill = ((GlassDrawable) getBackground()).getPill();
-        boolean inside = pill.contains(event.getX(), event.getY());
+        boolean inside = pill.contains(event.getX(), event.getY()) && !inRoom(event.getX());
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             return inside || ((GlassDrawable) getBackground()).inGap(event.getX(), event.getY());
         }
@@ -180,6 +213,10 @@ final class BarView extends LinearLayout {
             if (tab != null) tab.performClick();
         }
         return true;
+    }
+
+    private boolean inRoom(float x) {
+        return room > 0 && x >= getWidth() - room;
     }
 
     /** Which tab a tap above or below the tabs, still on the bar, is for. */

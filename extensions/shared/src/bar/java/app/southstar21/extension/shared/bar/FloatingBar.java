@@ -305,6 +305,36 @@ public final class FloatingBar {
     }
 
     /**
+     * Something of the app's stands in the bar's row, at the right end whatever the language: the bar leaves it
+     * {@code px} there, the gap between the two included, and stands in the middle of the rest. The docked bar
+     * still goes on to the screen's edge, only its tabs end before it: see {@link #setHole}. 0 for none, as it
+     * is to begin with; every frame if need be. Touches in it aren't the bar's.
+     */
+    public void setRoom(int px) {
+        if (attached) controller.setRoom(Math.max(0, px));
+    }
+
+    /**
+     * How far from the host's sides (less what the system takes there) the bar begins and ends with {@code room}
+     * px taken as {@link #setRoom} does, in px: the same on both, the room counted as part of the bar. 0 for the
+     * docked bar and before there is a width. Measures names: ask when something changed.
+     */
+    public int margin(int room) {
+        return attached ? controller.marginWith(room) : 0;
+    }
+
+    /**
+     * Leaves a circle of the docked bar undrawn, for a view of the app's under the host to show in, in the
+     * host's coordinates. None with a radius of 0. The other bars end before the room.
+     */
+    public void setHole(float x, float y, float radius) {
+        if (!attached) return;
+        boolean on = radius > 0f && !controller.floats();
+        bar.setHole(on ? x - bar.getLeft() - bar.getTranslationX() : 0f,
+                on ? y - bar.getTop() - bar.getTranslationY() : 0f, on ? radius : 0f);
+    }
+
+    /**
      * Goes over to another host in the same window, with its tabs and state: for an app that builds its
      * bar's place anew. A new activity needs a new bar.
      */
