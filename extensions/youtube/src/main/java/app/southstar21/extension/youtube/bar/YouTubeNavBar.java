@@ -181,15 +181,18 @@ final class YouTubeNavBar implements FloatingBar.Listener {
         floating.setBackdrop(behind);
     }
 
-    /** At the bottom of the container and as high as YouTube's bar, without making it any higher: it's a column on some screens. */
+    /**
+     * At the bottom of the container and as high as YouTube's bar, without making it any higher: it's a column on
+     * some screens. Nor may it hold it open: with YouTube's bar gone, the watch page ends where the container starts.
+     */
     private ViewGroup.LayoutParams place(int height) {
         ViewGroup.MarginLayoutParams at;
         if (stock.container instanceof FrameLayout) {
             at = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height, Gravity.BOTTOM);
         } else {
             at = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height);
-            at.topMargin = -height;
         }
+        at.topMargin = -height;
         return at;
     }
 
