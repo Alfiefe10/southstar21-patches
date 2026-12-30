@@ -233,6 +233,10 @@ final class HeaderBlurController {
         private int baseMargin, basePadding;
         private int appliedMargin = Integer.MIN_VALUE, appliedPadding = Integer.MIN_VALUE;
         private int appliedInset;
+        /** The inset before the applied one, to notice one that keeps switching back and forth. */
+        private int lastInset = -1;
+        /** Whether the app keeps undoing this: then the list stays where the app wants it. */
+        private final HostFight fight = new HostFight();
         /** A correction by {@link #keepInPlace} is on its way. */
         private boolean correcting;
 
@@ -247,6 +251,16 @@ final class HeaderBlurController {
             View l = list.get();
             if (c == null || l == null || !(c.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return false;
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) c.getLayoutParams();
+            boolean wasLost = fight.lost();
+            fight.look(HostFight.putBack(lp.topMargin, appliedMargin, baseMargin)
+                    || HostFight.putBack(l.getPaddingTop(), appliedPadding, basePadding)
+                    || inset != appliedInset && inset == lastInset);
+            if (fight.lost()) {
+                if (!wasLost) {
+                    android.util.Log.w(LiquidGlassNavBarPatch.TAG, "The list keeps being moved back: left where it was");
+                }
+                inset = 0;
+            }
             if (lp.topMargin != appliedMargin) baseMargin = lp.topMargin;
             if (l.getPaddingTop() != appliedPadding) basePadding = l.getPaddingTop();
             int margin = baseMargin - inset;
@@ -254,6 +268,7 @@ final class HeaderBlurController {
             boolean insetChanged = inset != appliedInset;
             appliedMargin = margin;
             appliedPadding = padding;
+            if (insetChanged) lastInset = appliedInset;
             appliedInset = inset;
             if (l.getPaddingTop() == padding && lp.topMargin == margin) return false;
             // A list keeps its items' coordinates across a padding change, which scrolls it by the
