@@ -94,6 +94,8 @@ final class GlassStudio extends StudioBase {
     private LinearLayout tabRow, edgesRow;
     /** The Own feel row on each place's page, once it's built. */
     private final LinearLayout[] ownRows = new LinearLayout[4];
+    /** On each place's page: that all of Liquid Glass is off, so its switches do nothing. By place. */
+    private final TextView[] offNotes = new TextView[CHATS + 1];
     /** Every switch for a setting: a place's switch is on its row and on its page, and they move together. */
     private final Map<BooleanSetting, List<SpringSwitch>> switches = new HashMap<>();
     /** Sets each slider from the draft again, after a reset. */
@@ -652,15 +654,18 @@ final class GlassStudio extends StudioBase {
     /** The title's line, the Apply button and the master card, from the draft. */
     private void updateStatus() {
         int count = changes();
-        subtitle.setText(count == 0 ? Tr.t("Glass on the header, Reels, sheets and chats. Most of it shows right away.")
+        Fluid.setWords(subtitle, count == 0 ? Tr.t("Glass on the header, Reels, sheets and chats. Most of it shows right away.")
                 : Tr.n(count, "1 change not applied yet", "%s changes not applied yet"));
-        apply.setText(count == 0 ? Tr.t("Apply") : Tr.n(count, "Apply 1 change", "Apply %s changes"));
+        Fluid.setWords(apply, count == 0 ? Tr.t("Apply") : Tr.n(count, "Apply 1 change", "Apply %s changes"));
         apply.setTextColor(count == 0 ? p.sub : Color.WHITE);
         apply.setBackground(Fluid.pill(count == 0 ? p.idle : p.accent));
     }
 
     /** What each place's row says it has, and which places keep a feel of their own. */
     private void updatePlaces() {
+        for (TextView note : offNotes) {
+            if (note != null) note.setVisibility(b(LiquidGlassNavBarPatch.EFFECTS.enabled) ? View.GONE : View.VISIBLE);
+        }
         if (tabRow == null) return;
         setRowValue(tabRow, !LiquidGlassNavBarPatch.SETTINGS.isActive() ? "Off, on the Navigation bar page"
                 : LiquidGlassNavBarPatch.solidNow() ? "Solid, picked on the Navigation bar page" : "Glass garage");
@@ -673,7 +678,7 @@ final class GlassStudio extends StudioBase {
         setRowValue(edgesRow, b(LiquidGlassNavBarPatch.FROSTED_EDGES) ? "Home and Search, top and bottom" : "Off");
         List<String> own = new ArrayList<>();
         for (int i = 0; i < 4; i++) if (b(GlassLook.PART_OWN[i])) own.add(Tr.t(NAMES[i]));
-        feelNote.setText(own.isEmpty() ? Tr.t("Every place uses this feel. Chats take the header's.")
+        Fluid.setWords(feelNote, own.isEmpty() ? Tr.t("Every place uses this feel. Chats take the header's.")
                 : Tr.f(own.size() == 1 ? "%s has a feel of its own, set on its page."
                 : "%s have a feel of its own, set on their pages.", Tr.list(own)));
     }
@@ -793,6 +798,13 @@ final class GlassStudio extends StudioBase {
             why.setPadding(dp(32), dp(14), dp(32), dp(4));
             page.addView(why);
         }
+        // The page opens straight from the Style page too, past the switch for all of it.
+        TextView off = Fluid.text(activity, "Off for now: the header, Reels, sheets and chats look like Instagram's own.",
+                13, p.sub, Typeface.DEFAULT);
+        off.setPadding(dp(32), dp(14), dp(32), dp(4));
+        off.setVisibility(b(LiquidGlassNavBarPatch.EFFECTS.enabled) ? View.GONE : View.VISIBLE);
+        offNotes[which] = off;
+        page.addView(off);
         LinearLayout onCard = card();
         onCard.addView(toggle(which == CHATS ? LiquidGlassNavBarPatch.GLASS_CHATS : ON[which],
                 which == CHATS ? "Glass chats" : ON_NAMES[which], null));
@@ -1164,7 +1176,7 @@ final class GlassStudio extends StudioBase {
 
     /** The name and the dots for {@code which}, also while it's only being dragged to. */
     private void showName(int which) {
-        partName.setText(Tr.t(NAMES[which]));
+        Fluid.setWords(partName, Tr.t(NAMES[which]));
         markDots(which);
     }
 

@@ -18,7 +18,7 @@
   <img alt="Instagram 460.0.0.45.74" src="https://img.shields.io/badge/460.0.0.45.74-0B0B0F?style=flat&labelColor=30363d&logo=instagram&logoColor=white">
   <img alt="Pinterest 14.47.0" src="https://img.shields.io/badge/14.47.0-0B0B0F?style=flat&labelColor=30363d&logo=pinterest&logoColor=white">
   <img alt="Reddit 2026.40.0" src="https://img.shields.io/badge/2026.40.0-0B0B0F?style=flat&labelColor=30363d&logo=reddit&logoColor=white">
-  <img alt="X 12.53.0-prod.01" src="https://img.shields.io/badge/12.53.0--prod.01-0B0B0F?style=flat&labelColor=30363d&logo=x&logoColor=white">
+  <img alt="X 12.54.3-prod.01" src="https://img.shields.io/badge/12.54.3--prod.01-0B0B0F?style=flat&labelColor=30363d&logo=x&logoColor=white">
   <img alt="YouTube 21.40.166" src="https://img.shields.io/badge/21.40.166-0B0B0F?style=flat&labelColor=30363d&logo=youtube&logoColor=white">
   <img alt="YouTube Music 9.40.51" src="https://img.shields.io/badge/9.40.51-0B0B0F?style=flat&labelColor=30363d&logo=youtubemusic&logoColor=white">
   <!-- APP_BADGES_END -->
@@ -30,12 +30,12 @@ Patches for six Android apps, applied with [Morphe](https://morphe.software). Ev
 
 <table>
   <tr>
-    <td width="33%" valign="top"><img alt="The Instagram bar, moving" src=".github/readme/bar-instagram.webp" width="100%"><br><b>Instagram</b><br>The full set: one style for the whole app, a daily scroll budget, no ads, no Reels in the feed<br><a href="#patches"><!-- APP com.instagram.android -->11 patches, 460.0.0.45.74<!-- /APP --></a></td>
-    <td width="33%" valign="top"><img alt="The YouTube Music bar, moving" src=".github/readme/bar-youtube-music.webp" width="100%"><br><b>YouTube Music</b><br>Glass bar with the player docked beside it, plus player, Home and Library tweaks<br><a href="#patches"><!-- APP com.google.android.apps.youtube.music -->11 patches, 9.40.51<!-- /APP --></a></td>
+    <td width="33%" valign="top"><img alt="The Instagram bar, moving" src=".github/readme/bar-instagram.webp" width="100%"><br><b>Instagram</b><br>The full set: one style for the whole app, a daily scroll budget, no ads, no Reels in the feed<br><a href="#patches"><!-- APP com.instagram.android -->13 patches, 460.0.0.45.74<!-- /APP --></a></td>
+    <td width="33%" valign="top"><img alt="The YouTube Music bar, moving" src=".github/readme/bar-youtube-music.webp" width="100%"><br><b>YouTube Music</b><br>A floating bar with the player docked beside it, plus player, Home and Library tweaks<br><a href="#patches"><!-- APP com.google.android.apps.youtube.music -->11 patches, 9.40.51<!-- /APP --></a></td>
     <td width="33%" valign="top"><img alt="The Reddit bar, moving" src=".github/readme/bar-reddit.webp" width="100%"><br><b>Reddit</b><br>The floating bar, with the buttons you picked in Morphe Patches<br><a href="#patches"><!-- APP com.reddit.frontpage -->2 patches, 2026.40.0<!-- /APP --></a></td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img alt="The X bar, moving" src=".github/readme/bar-x.webp" width="100%"><br><b>X</b><br>The floating bar, with the post button beside it. Works with Piko<br><a href="#patches"><!-- APP com.twitter.android -->2 patches, 12.53.0-prod.01<!-- /APP --></a></td>
+    <td width="33%" valign="top"><img alt="The X bar, moving" src=".github/readme/bar-x.webp" width="100%"><br><b>X</b><br>The floating bar, with the post button beside it. Works with Piko<br><a href="#patches"><!-- APP com.twitter.android -->2 patches, 12.54.3-prod.01<!-- /APP --></a></td>
     <td width="33%" valign="top"><img alt="The YouTube bar, moving" src=".github/readme/bar-youtube.webp" width="100%"><br><b>YouTube</b><br>The floating bar, with the mini player above it. Works with Morphe Patches<br><a href="#patches"><!-- APP com.google.android.youtube -->2 patches, 21.40.166<!-- /APP --></a></td>
     <td width="33%" valign="top"><img alt="The Pinterest bar, moving" src=".github/readme/bar-pinterest.webp" width="100%"><br><b>Pinterest</b><br>The floating bar, with the tabs Pinterest gives your account<br><a href="#patches"><!-- APP com.pinterest -->2 patches, 14.47.0<!-- /APP --></a></td>
   </tr>
@@ -43,7 +43,7 @@ Patches for six Android apps, applied with [Morphe](https://morphe.software). Ev
 
 ## Three styles
 
-In Instagram, Reddit, X, YouTube and Pinterest. The YouTube Music bar comes in Liquid Glass only.
+In all six apps. In YouTube Music the mini player follows the bar.
 
 <table>
   <tr>
@@ -55,7 +55,7 @@ In Instagram, Reddit, X, YouTube and Pinterest. The YouTube Music bar comes in L
 
 ## Material 3 Expressive
 
-Google's bold design language, as a style of its own for Instagram, Reddit, X, YouTube and Pinterest. The open tab sits in a shape that springs into the next one as you move, in the colors of your wallpaper. Nothing is blurred, so it is nearly as light on the phone as Solid.
+Google's bold design language, as a style of its own in every app. The open tab sits in a shape that springs into the next one as you move, in the colors of your wallpaper. Nothing is blurred, so it is nearly as light on the phone as Solid.
 
 <table>
   <tr>
@@ -86,7 +86,7 @@ Google's bold design language, as a style of its own for Instagram, Reddit, X, Y
   <tr>
     <td width="33%" valign="top"><img alt="Docked, moving" src=".github/readme/expressive-docked.webp" width="100%"><br><b>Docked</b><br>Full width, with a name under every tab</td>
     <td width="33%" valign="top"><img alt="Glow, moving" src=".github/readme/expressive-glow.webp" width="100%"><br><b>Glow</b><br>Colored light runs around it when you switch</td>
-    <td width="33%" valign="top">YouTube Music keeps Liquid Glass, its only style for now.</td>
+    <td width="33%" valign="top">In YouTube Music the mini player takes on the bar's colors and corners, with the album art beside the tabs.</td>
   </tr>
 </table>
 
@@ -149,18 +149,20 @@ A page for every patch and a search over all of the settings, in 34 languages. T
 ## Patches
 
 <!-- PATCHES_START -->
-**[v1.9.1](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.1)**, 30 patches. Click a patch for its settings and how it works.
+**[v1.9.1](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.9.1)**, 32 patches. Click a patch for its settings and how it works.
 
 <details>
-<summary><b>Instagram</b>&nbsp;&nbsp;11 patches, 460.0.0.45.74</summary>
+<summary><b>Instagram</b>&nbsp;&nbsp;13 patches, 460.0.0.45.74</summary>
 <br>
 
 | Patch | What it does | Selected |
 |-------|--------------|:--------:|
 | [Bypass signature check](docs/guide.md#bypass-signature-check) | Stops Instagram rejecting apps by their signature, which a patched app no longer matches. | Yes |
+| [Change package name](docs/guide.md#change-package-name) | Installs the patched app next to the original Instagram, as an app of its own with its own login. Pick the package name and app name in the options. Notifications while the app is closed, signing in through the Facebook app and Instagram links that open the app by themselves can't be promised in such a copy, and it doesn't update an Instagram that is already installed. | No |
 | [Community](docs/guide.md#community-instagram) | Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug or suggest a feature from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
 | [Conscious gate](docs/guide.md#conscious-gate) | Gives the home feed, Reels, Explore, stories and post feeds a daily time budget. In the last 15 seconds they frost over and can only be scrolled, then a gate closes them until the next day. Messages, searching for people and profiles keep working. Off until you switch it on in the settings. | Yes |
 | [Disable Reels](docs/guide.md#disable-reels) | Removes reels from the home feed and Explore, stops scrolling from one reel to the next, and can keep reels from opening at all. Each part is off until you switch it on in the settings. | Yes |
+| [Download button](docs/guide.md#download-button) | Adds a download button to posts in the feed and reels. Photos, videos and every page of a carousel are saved to the gallery in the best quality Instagram has for them. | No |
 | [Hide ads](docs/guide.md#hide-ads) | Removes sponsored posts, stories and reels, and ad units in the home feed. Each part can be switched off in the settings. It can also hide the share sheet's group chat button. | Yes |
 | [Hide navigation buttons](docs/guide.md#hide-navigation-buttons) | Adds settings to hide Search, Reels, Create, Messages and other tabs from the bottom bar. Every tab stays until you hide it in the settings. | Yes |
 | [Liquid Glass navigation bar](docs/guide.md#liquid-glass-navigation-bar-instagram) | Turns the bottom tab bar into a floating bar: a plain Solid pill, the default on a fresh install, or an iOS 26 style Liquid Glass pill with live background blur and edge refraction, picked in the settings. Refraction needs Android 13+, blur needs Android 12+, older versions get a tinted pill. | Yes |
@@ -194,7 +196,7 @@ A page for every patch and a search over all of the settings, in 34 languages. T
 </details>
 
 <details>
-<summary><b>X</b>&nbsp;&nbsp;2 patches, 12.53.0-prod.01</summary>
+<summary><b>X</b>&nbsp;&nbsp;2 patches, 12.54.3-prod.01, 12.53.0-prod.01</summary>
 <br>
 
 | Patch | What it does | Selected |
@@ -205,7 +207,7 @@ A page for every patch and a search over all of the settings, in 34 languages. T
 </details>
 
 <details>
-<summary><b>YouTube</b>&nbsp;&nbsp;2 patches, 21.40.166, 21.35.448</summary>
+<summary><b>YouTube</b>&nbsp;&nbsp;2 patches, 21.40.166, 21.35.448, 21.51.370 (experimental)</summary>
 <br>
 
 | Patch | What it does | Selected |

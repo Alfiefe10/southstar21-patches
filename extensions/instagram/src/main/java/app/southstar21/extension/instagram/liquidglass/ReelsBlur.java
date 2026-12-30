@@ -21,6 +21,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.SeekBar;
 
+import app.southstar21.extension.instagram.compat.Compatibility;
 import app.southstar21.extension.shared.liquidglass.BackdropSampler;
 import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.settings.Dims;
@@ -320,7 +321,10 @@ final class ReelsBlur {
             frost = GlassLook.frost(GlassLook.REELS);
             milk = GlassLook.milk(GlassLook.REELS);
         }
-        if (on && !wasOn) searchUntil = SystemClock.uptimeMillis() + EAGER_SEARCH_MS;
+        if (on && !wasOn) {
+            searchUntil = SystemClock.uptimeMillis() + EAGER_SEARCH_MS;
+            sharedLift = Compatibility.hushGramLiftsReels();
+        }
         wasOn = on;
         ViewGroup pager = on ? pager(opened) : null;
         if (pager == null || pager.getChildCount() == 0 || !(pager.getChildAt(0) instanceof ViewGroup)) {
@@ -1027,7 +1031,10 @@ final class ReelsBlur {
                 ? (View) info.getParent() : null;
         if (infoHost != null) {
             int bottom = contentBottom(infoHost);
-            if (bottom != Integer.MIN_VALUE) {
+            if (bottom != Integer.MIN_VALUE && sharedLift) {
+                // From the layout: where it shows counts the other side's lift too.
+                lowest = layoutBottom(infoHost, page) - infoHost.getHeight() + bottom;
+            } else if (bottom != Integer.MIN_VALUE) {
                 // A view's own scroll doesn't move it, only what it holds.
                 infoHost.getLocationInWindow(location);
                 lowest = location[1] - other[1] + bottom;
@@ -1055,7 +1062,9 @@ final class ReelsBlur {
         // Nothing can end below the page, so a lift past this would only push things away.
         int max = Math.max(0, page.getHeight() - stripTop);
         int by = lowest == Integer.MIN_VALUE ? 0 : Math.min(max, Math.max(0, lowest - stripTop));
-        if (infoHost != null) {
+        if (infoHost != null && sharedLift) {
+            shareScroll(infoHost, info, page, by);
+        } else if (infoHost != null) {
             if (infoHost.getScrollY() != by) infoHost.setScrollY(by);
             lifted.put(infoHost, Boolean.TRUE);
         }
@@ -1064,7 +1073,8 @@ final class ReelsBlur {
         if (scrubberHost != null) {
             // Room for the "2x speed" row under it while a reel is held (see liftHint).
             int seekBy = Math.min(page.getHeight(), by + seekRoom);
-            if (scrubberHost.getTranslationY() != -seekBy) scrubberHost.setTranslationY(-seekBy);
+            if (sharedLift) shareShift(scrubberHost, scrubber, page, seekBy);
+            else if (scrubberHost.getTranslationY() != -seekBy) scrubberHost.setTranslationY(-seekBy);
             shifted.put(scrubberHost, Boolean.TRUE);
             undoLithoOffset(scrubber, scrubberHost, seekBy);
         }
@@ -1074,6 +1084,48 @@ final class ReelsBlur {
         }
         clipAtBar(infoHost);
         clipAtBar(scrubberHost);
+    }
+
+    /** Whether HushGram lifts the reels' caption and seek bar as well (see {@link SharedLift}). */
+    private boolean sharedLift;
+    /** With {@link #sharedLift}: the scroll or lift written here last (px), by view. */
+    private final WeakHashMap<View, Integer> ownLift = new WeakHashMap<>();
+
+    /** Scrolls {@code host} by what {@code info} in it still misses of {@code need} (see {@link SharedLift}). */
+    private void shareScroll(View host, View info, View page, int need) {
+        int now = host.getScrollY();
+        Integer kept = ownLift.get(host);
+        int ours = kept != null && kept == now ? now : 0;
+        int own = SharedLift.own(need, raisedBy(info, page), ours);
+        if (own != ours) host.setScrollY(own);
+        lifted.put(host, Boolean.TRUE);
+        keepOwn(host, own);
+    }
+
+    /** Moves {@code host} up by what {@code scrubber} in it still misses of {@code need} (see {@link SharedLift}). */
+    private void shareShift(View host, View scrubber, View page, int need) {
+        float now = host.getTranslationY();
+        Integer kept = ownLift.get(host);
+        int ours = kept != null && -kept == now ? kept : 0;
+        int own = SharedLift.own(need, raisedBy(scrubber, page), ours);
+        if (own != ours) host.setTranslationY(-own);
+        keepOwn(host, own);
+    }
+
+    private void keepOwn(View host, int own) {
+        if (own == 0) ownLift.remove(host);
+        else ownLift.put(host, own);
+    }
+
+    /** How far up {@code view} is in {@code page} from where its layout has it: every translation and scroll on the way. */
+    private static int raisedBy(View view, View page) {
+        float up = -view.getTranslationY();
+        for (View v = view; v != page && v.getParent() instanceof View; ) {
+            v = (View) v.getParent();
+            up += v.getScrollY();
+            if (v != page) up -= v.getTranslationY();
+        }
+        return Math.round(up);
     }
 
     /** Pages that aren't reels, given room for the bar at their bottom (see {@link #padPlain}). */
@@ -1369,6 +1421,7 @@ final class ReelsBlur {
         if (old != null) {
             old.setTranslationY(0f);
             shifted.remove(old);
+            ownLift.remove(old);
             // Its cut at the comment bar too: only the current hosts are visited again.
             if (barClipped.remove(old) != null) old.setClipBounds(null);
         }
@@ -1608,6 +1661,7 @@ final class ReelsBlur {
             }
             shifted.clear();
             shiftedHost.clear();
+            ownLift.clear();
             pageSettle.clear();
         });
         attempt(this::unclipAll);

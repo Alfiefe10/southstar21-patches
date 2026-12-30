@@ -24,6 +24,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import app.southstar21.extension.shared.bar.BarIcon;
+import app.southstar21.extension.shared.bar.BarTab;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.youtubemusic.settings.PatchIcons;
@@ -62,6 +67,16 @@ final class LookStage extends FrameLayout implements ViewTreeObserver.OnPreDrawL
     private static final int RADIUS_DP = 22;
     private static final String[] TABS = {"Home", "Samples", "Explore", "Library"};
     private static final String[] ICONS = {"home", "reels", "compass", "list"};
+
+    /** The same tabs for a bar of the kit's. */
+    static List<BarTab> tabs(Context context) {
+        float density = context.getResources().getDisplayMetrics().density;
+        List<BarTab> tabs = new ArrayList<>();
+        for (int i = 0; i < TABS.length; i++) {
+            tabs.add(new BarTab(ICONS[i], Tr.t(TABS[i]), BarIcon.of(PatchIcons.line(ICONS[i], Color.WHITE, density, 24, 1.8f), null)));
+        }
+        return tabs;
+    }
 
     private final float density;
     private final Looks looks;

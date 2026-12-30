@@ -12,6 +12,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.southstar21.extension.shared.community.Reports;
+import app.southstar21.extension.shared.settings.CompatModel;
+import app.southstar21.extension.shared.settings.CompatPage;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.RestartSplash;
@@ -20,9 +22,9 @@ import java.util.List;
 import java.util.Map;
 
 import app.southstar21.extension.shared.settings.Tr;
-import app.southstar21.extension.youtubemusic.compat.Compatibility;
+import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
 
-/** The menu's first page: the logo, search, the included patches, Compatibility and the App card. */
+/** The menu's first page: the logo, search, Style, Community, the language, the included patches, Compatibility and App. */
 @SuppressWarnings("deprecation")
 final class MenuHome {
     private final SettingsMenu menu;
@@ -73,7 +75,11 @@ final class MenuHome {
             list.addView(search, searchLp);
         }
 
-        // The menu's language first, so it's found without reading the rest.
+        // Style at the very top, then Community, as in the other apps' menus.
+        addStyle(list);
+        addCommunity(list);
+
+        // The menu's language under Community, so it's found without reading the rest.
         list.addView(homeHeading(null));
         LinearLayout language = homeCard();
         language.addView(languageRow());
@@ -106,18 +112,7 @@ final class MenuHome {
                     : "%1$s of %2$s patches on. Patches not selected in Morphe Manager aren't listed.", on, patches.size())));
         }
 
-        // Morphe Patches' settings that break these patches: always here, green while none is on.
-        List<Compatibility.Clash> clashes = Compatibility.active();
-        list.addView(homeHeading(null));
-        LinearLayout compat = homeCard();
-        View compatRow = homeRow(CompatibilityPage.icon(clashes, density, 22), false, CompatibilityPage.TITLE,
-                CompatibilityPage.summary(clashes), null, p.text, true,
-                () -> menu.push(() -> CompatibilityPage.build(menu), true));
-        compatRow.setTag("setting:" + MenuSearch.COMPAT_KEY);
-        compat.addView(compatRow);
-        list.addView(compat);
-
-        addCommunity(list);
+        addCompatibility(list);
 
         list.addView(homeHeading("App"));
         LinearLayout app = homeCard();
@@ -157,10 +152,42 @@ final class MenuHome {
         return menu.shell(null, true, "Patches", list, null);
     }
 
+    /** A row for Morphe and each set in this app, as Instagram's, then the way to every other developer's. */
+    private void addCompatibility(LinearLayout list) {
+        List<CompatModel.Partner> partners = CompatibilityPage.partners();
+        list.addView(homeHeading(CompatibilityPage.TITLE));
+        LinearLayout card = homeCard();
+        for (CompatModel.Partner one : partners) {
+            if (!one.onFirstPage()) continue;
+            CompatModel.Status status = CompatModel.status(one, CompatibilityPage.kept());
+            boolean morphe = card.getChildCount() == 0;
+            View row = homeRow(CompatPage.tile(one), true, one.name(), status.left > 0 ? null : status.words,
+                    status.left > 0 ? String.valueOf(status.left) : null, pal().text, true,
+                    () -> menu.push(() -> morphe ? CompatibilityPage.build(menu) : CompatibilityPage.build(menu, one.name()), true));
+            if (morphe) row.setTag("setting:" + MenuSearch.COMPAT_KEY);
+            card.addView(row);
+            card.addView(homeDivider(true));
+        }
+        card.addView(homeRow(PatchIcons.line("people", pal().icon, density, 22), false, CompatPage.DEVELOPERS, null,
+                String.valueOf(partners.size()), pal().text, true,
+                () -> menu.push(() -> CompatibilityPage.developers(menu), true)));
+        list.addView(card);
+    }
+
     static final String COMMUNITY = "Community", BUG = "Report a bug", SUGGEST = "Suggest a feature",
             BUG_LINE = "No account needed. You can follow it here once it's on GitHub.",
             THEMES = "Glass themes from other people.",
             SUGGEST_LINE = "Something these patches should do.";
+
+    /** The bar's three styles, as on its own page, where the build has the bar. */
+    private void addStyle(LinearLayout list) {
+        if (!LiquidGlassNavBarPatch.isIncluded()) return;
+        list.addView(homeHeading("Style"));
+        LinearLayout card = homeCard();
+        card.addView(CustomRows.barStyle(menu, Patches.BAR_STYLE));
+        list.addView(card);
+        list.addView(homeFootnote(Tr.t(Patches.styleNote())));
+    }
 
     /** Themes from other people, and reports from the app, where the build has the patch for them. */
     private void addCommunity(LinearLayout list) {
@@ -191,9 +218,7 @@ final class MenuHome {
         View words = ((ViewGroup) row).getChildAt(1);
         if (words instanceof ViewGroup && ((ViewGroup) words).getChildCount() > 1
                 && ((ViewGroup) words).getChildAt(1) instanceof TextView) {
-            TextView line = (TextView) ((ViewGroup) words).getChildAt(1);
-            line.setSingleLine(false);
-            line.setMaxLines(2);
+            Fluid.lines((TextView) ((ViewGroup) words).getChildAt(1), 2);
         }
         return row;
     }
@@ -324,8 +349,7 @@ final class MenuHome {
             words.addView(v);
         } else if (!TextUtils.isEmpty(sub)) {
             TextView line = Fluid.text(activity, sub, 14, p.sub, Typeface.DEFAULT);
-            line.setSingleLine(true);
-            line.setEllipsize(TextUtils.TruncateAt.END);
+            Fluid.lines(line, 1);
             line.setPadding(0, dp(3), 0, 0);
             words.addView(line);
         }

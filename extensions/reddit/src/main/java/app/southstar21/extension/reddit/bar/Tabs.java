@@ -10,7 +10,7 @@ import kotlin.jvm.functions.Function0;
 
 /**
  * The tabs as Reddit last composed them: their order from the bar's list, the rest from each of its
- * buttons. Shortcuts that Morphe Patches add come the same way. No Android in here, for the tests.
+ * buttons. Shortcuts that other patches add come the same way. No Android in here, for the tests.
  */
 final class Tabs {
     /** A button of Reddit's bar. */
@@ -46,6 +46,14 @@ final class Tabs {
             return other != null && id().equals(other.id()) && label.equals(other.label) && selected == other.selected
                     && badged == other.badged && java.util.Objects.equals(spoken, other.spoken);
         }
+    }
+
+    /** Every button bin0culars add says it's this one of Reddit's tabs, which Reddit itself has no button for. */
+    private static final String BINOCULARS_KIND = "MyCommunities";
+
+    /** One of Reddit's tabs by its name in the code, or null if the button is a shortcut that says it's {@code kind}. */
+    static String kind(String kind, boolean binoculars) {
+        return binoculars && BINOCULARS_KIND.equals(kind) ? null : kind;
     }
 
     /** What the kit's bar can show. */

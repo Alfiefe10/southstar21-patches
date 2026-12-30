@@ -45,9 +45,17 @@ public class MenuApp {
         return null;
     }
 
-    /** Which versions of the other bundles the overlaps were checked with, under them. Null for no such line. */
-    public String checkedWith() {
-        return null;
+    /**
+     * The other patch sets the app was tested with: each is listed under Compatibility whether it's in the
+     * app or not. Those of other {@link #overlaps} are listed while they have some.
+     */
+    public List<Partner> partners() {
+        return Collections.emptyList();
+    }
+
+    /** Which of {@link app.southstar21.extension.shared.compat.PatchSets} are for this app. */
+    public String patchSets() {
+        return "";
     }
 
     /** The app's own rows, on the first page under the bar's. */

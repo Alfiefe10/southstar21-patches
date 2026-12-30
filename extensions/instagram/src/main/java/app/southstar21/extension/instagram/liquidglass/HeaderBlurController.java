@@ -139,6 +139,8 @@ final class HeaderBlurController {
         final View divider;
         WeakReference<View> scroller;
         TopShift shift;
+        /** HushGram put its own discs behind the buttons: ours stay off until a restart. */
+        boolean otherDiscs;
         /** The icon buttons wearing glass circles, found again now and then. */
         final ArrayList<View> buttons = new ArrayList<>();
         final ArrayList<GlassButtonDrawable> glass = new ArrayList<>();
@@ -233,6 +235,10 @@ final class HeaderBlurController {
         private int baseMargin, basePadding;
         private int appliedMargin = Integer.MIN_VALUE, appliedPadding = Integer.MIN_VALUE;
         private int appliedInset;
+        /** The inset before the applied one, to notice one that keeps switching back and forth. */
+        private int lastInset = -1;
+        /** Whether the app keeps undoing this: then the list stays where the app wants it. */
+        private final HostFight fight = new HostFight();
         /** A correction by {@link #keepInPlace} is on its way. */
         private boolean correcting;
 
@@ -247,6 +253,16 @@ final class HeaderBlurController {
             View l = list.get();
             if (c == null || l == null || !(c.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return false;
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) c.getLayoutParams();
+            boolean wasLost = fight.lost();
+            fight.look(HostFight.putBack(lp.topMargin, appliedMargin, baseMargin)
+                    || HostFight.putBack(l.getPaddingTop(), appliedPadding, basePadding)
+                    || inset != appliedInset && inset == lastInset);
+            if (fight.lost()) {
+                if (!wasLost) {
+                    android.util.Log.w(LiquidGlassNavBarPatch.TAG, "The list keeps being moved back: left where it was");
+                }
+                inset = 0;
+            }
             if (lp.topMargin != appliedMargin) baseMargin = lp.topMargin;
             if (l.getPaddingTop() != appliedPadding) basePadding = l.getPaddingTop();
             int margin = baseMargin - inset;
@@ -254,6 +270,7 @@ final class HeaderBlurController {
             boolean insetChanged = inset != appliedInset;
             appliedMargin = margin;
             appliedPadding = padding;
+            if (insetChanged) lastInset = appliedInset;
             appliedInset = inset;
             if (l.getPaddingTop() == padding && lp.topMargin == margin) return false;
             // A list keeps its items' coordinates across a padding change, which scrolls it by the
@@ -552,7 +569,7 @@ final class HeaderBlurController {
             h.dividerAlpha = h.divider.getAlpha();
             h.divider.setAlpha(0f);
         }
-        if (glassButtons && !buttonsYield(h)) enforceButtons(h, dark);
+        if (glassButtons && !h.otherDiscs && !buttonsYield(h)) enforceButtons(h, dark);
 
         int inset = statusBarInset(h.page);
         // A story (or any full screen view) hides the status bar for a while: keep the list's shift
@@ -647,6 +664,17 @@ final class HeaderBlurController {
         }
         if (h.buttons.isEmpty()) {
             h.glassMoving = false;
+            return;
+        }
+        // Its switch turned on while Instagram runs, where Yields still has the answer from the
+        // start: it puts its disc back every 400 ms, and replacing it each time flashed (#109).
+        for (int i = 0; i < h.buttons.size(); i++) {
+            android.graphics.drawable.Drawable bg = h.buttons.get(i).getBackground();
+            if (bg == null || bg == h.glass.get(i) || !bg.getClass().getName().startsWith("app.hushgram.")) continue;
+            h.otherDiscs = true;
+            h.glassMoving = false;
+            releaseButtonProxy(h, true);
+            releaseButtons(h);
             return;
         }
         float diameter = buttonDiameter(h);

@@ -159,6 +159,11 @@ public final class Settings {
     static final StoredBoolean COVER_DOUBLE_TAP = new StoredBoolean("player_cover_double_tap", false);
     static final StoredBoolean TITLE_ALBUM = new StoredBoolean("player_title_album", false);
     static final StoredBoolean MINI_SAVE = new StoredBoolean("player_mini_save", false);
+    static final StoredBoolean HIDE_MINI_CAST = new StoredBoolean("player_mini_hide_cast", false);
+    static final StoredBoolean TITLE_HOLD = new StoredBoolean("player_title_hold", false);
+    static final StoredInt BUTTON_GROUND = new StoredInt("player_button_ground", 0);
+    static final StoredBoolean COVER_LIGHT = new StoredBoolean("player_cover_light", false);
+    static final StoredBoolean PLAIN_PLAYER_BUTTONS = new StoredBoolean("liquid_glass_plain_player", false);
     static final StoredBoolean SPEED_BUTTON = new StoredBoolean("player_speed_button", false);
     static final StoredInt SPEED_MEMORY = new StoredInt("player_speed_memory", 0);
     /** The speed picked with that button, in percent. */
@@ -514,6 +519,31 @@ public final class Settings {
     /** Player tweaks: a Save button in the mini player, in place of the cast button. */
     public static boolean miniSave() {
         return MINI_SAVE.get();
+    }
+
+    /** Player tweaks: no cast button in YouTube Music's own mini player. */
+    public static boolean hideMiniCast() {
+        return HIDE_MINI_CAST.get();
+    }
+
+    /** Player tweaks: holding the full player's title does what a tap on it does, at once. */
+    public static boolean titleHold() {
+        return TITLE_HOLD.get();
+    }
+
+    /** Player tweaks: what's behind the buttons under the song, an index into PlayerTweaksPatch.BUTTON_GROUND_NAMES. */
+    public static int buttonGround() {
+        return BUTTON_GROUND.get();
+    }
+
+    /** Player tweaks: a light in the album art's colors behind it. */
+    public static boolean coverLight() {
+        return COVER_LIGHT.get();
+    }
+
+    /** Liquid Glass: the full player's buttons as YouTube Music draws them. */
+    public static boolean plainPlayerButtons() {
+        return PLAIN_PLAYER_BUTTONS.get();
     }
 
     /** Player tweaks: a playback speed button at the top of the player. */

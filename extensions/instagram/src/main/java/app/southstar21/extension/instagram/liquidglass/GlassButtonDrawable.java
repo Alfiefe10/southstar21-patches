@@ -104,8 +104,12 @@ final class GlassButtonDrawable extends Drawable {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+    /** Another patch may have kept it under a background of its own: it draws nothing there. */
+    private boolean released;
+
     /** {@code button} no longer wears this circle. */
     void released(android.view.View button) {
+        released = true;
         if (group != null) group.dropHost(button);
     }
 
@@ -240,6 +244,7 @@ final class GlassButtonDrawable extends Drawable {
 
     @Override
     public void draw(Canvas canvas) {
+        if (released) return;
         Rect b = getBounds();
         if (b.isEmpty() || diameter <= 0 || shown() <= 0.01f) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && group != null

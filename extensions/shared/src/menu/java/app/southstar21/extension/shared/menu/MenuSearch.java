@@ -22,8 +22,10 @@ import app.southstar21.extension.shared.bar.BarSettings;
 import app.southstar21.extension.shared.bar.BooleanSetting;
 import app.southstar21.extension.shared.bar.Setting;
 import app.southstar21.extension.shared.community.Reports;
+import app.southstar21.extension.shared.settings.CompatPage;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.LateRows;
 import app.southstar21.extension.shared.settings.SpringSwitch;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -57,7 +59,8 @@ final class MenuSearch {
     }
 
     static final String STYLE_KEY = "menu_style", LANGUAGE_KEY = "menu_language", RESTART_KEY = "menu_restart",
-            RESET_KEY = "menu_reset", COMMUNITY_KEY = "menu_community", BUG_KEY = "menu_bug", SUGGEST_KEY = "menu_suggest", REPORTS_KEY = "menu_reports";
+            RESET_KEY = "menu_reset", COMMUNITY_KEY = "menu_community", BUG_KEY = "menu_bug", SUGGEST_KEY = "menu_suggest", REPORTS_KEY = "menu_reports",
+            DEVELOPERS_KEY = "menu_developers";
 
     /** Something search finds: a setting, or a row that does or opens something. */
     static final class Hit {
@@ -121,11 +124,6 @@ final class MenuSearch {
             hits.add(row.setting != null ? new Hit(row.setting, where, () -> home(row.key()))
                     : new Hit(row.key(), row.icon, row.title, row.line, where, () -> row.opens.accept(activity)));
         }
-        List<Overlap> overlaps = menu.app.overlaps(activity);
-        if (overlaps != null) {
-            hits.add(new Hit("menu_compatibility", "shield", MenuPages.COMPATIBILITY, "What other patches do that these do too.",
-                    own, () -> menu.push(menu.pageBuilders::compatibility, true)));
-        }
         Reports reports = menu.reports();
         if (reports != null) {
             hits.add(new Hit(COMMUNITY_KEY, "people", MenuHome.COMMUNITY, MenuHome.THEMES, MenuHome.COMMUNITY,
@@ -135,6 +133,15 @@ final class MenuSearch {
             hits.add(new Hit(SUGGEST_KEY, "light", MenuHome.SUGGEST, "Something these patches should do.", MenuHome.COMMUNITY,
                     reports::suggest));
             hits.add(new Hit(REPORTS_KEY, "list", Reports.TITLE, Reports.LINE, MenuHome.COMMUNITY, reports::open));
+        }
+        for (app.southstar21.extension.shared.settings.CompatModel.Partner partner : MenuCompat.now(menu)) {
+            String name = partner.name();
+            hits.add(new Hit("compat:" + name, "shield", name, "What other patches do that these do too.",
+                    MenuPages.COMPATIBILITY, () -> menu.push(() -> menu.pageBuilders.compatibility(name), true)));
+        }
+        if (!MenuCompat.now(menu).isEmpty()) {
+            hits.add(new Hit(DEVELOPERS_KEY, "people", CompatPage.DEVELOPERS, "What other patches do that these do too.",
+                    MenuPages.COMPATIBILITY, () -> menu.push(menu.pageBuilders::developers, true)));
         }
         hits.add(new Hit(LANGUAGE_KEY, "globe", MenuHome.LANGUAGE, "The language of this menu.", own, () -> home(LANGUAGE_KEY)));
         hits.add(new Hit("menu_about", "info", MenuPages.ABOUT, "Versions, source code, bug reports", own,
@@ -227,7 +234,8 @@ final class MenuSearch {
         LinearLayout results = new LinearLayout(activity);
         results.setOrientation(LinearLayout.VERTICAL);
         list.addView(results);
-        renderResults(results, searchQuery);
+        rows = new LateRows(results);
+        renderResults(results, searchQuery, true);
         clear.setVisibility(searchQuery.isEmpty() ? View.INVISIBLE : View.VISIBLE);
         field.addTextChangedListener(new android.text.TextWatcher() {
             @Override
@@ -242,7 +250,7 @@ final class MenuSearch {
             public void afterTextChanged(android.text.Editable s) {
                 searchQuery = s.toString();
                 clear.setVisibility(searchQuery.isEmpty() ? View.INVISIBLE : View.VISIBLE);
-                renderResults(results, searchQuery);
+                renderResults(results, searchQuery, false);
             }
         });
         field.setOnEditorActionListener((v, actionId, event) -> {
@@ -269,8 +277,13 @@ final class MenuSearch {
         if (imm != null) imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
-    private void renderResults(LinearLayout results, String query) {
+    /** Builds the page's results. */
+    private LateRows rows;
+
+    /** @param atOnce the whole list now, for a page that goes back to where it was scrolled */
+    private void renderResults(LinearLayout results, String query, boolean atOnce) {
         results.removeAllViews();
+        rows.stop();
         String q = query.trim().toLowerCase(java.util.Locale.ROOT);
         List<Hit> all = index();
         if (q.isEmpty()) {
@@ -288,20 +301,29 @@ final class MenuSearch {
             if (there == null) byPlace.put(hit.where, there = new ArrayList<>());
             there.add(hit);
         }
+        List<Runnable> steps = new ArrayList<>();
         boolean anySwitch = false;
         for (Map.Entry<String, List<Hit>> entry : byPlace.entrySet()) {
-            results.addView(menu.sectionHeader(entry.getKey()));
             LinearLayout card = menu.cardView();
+            steps.add(() -> {
+                results.addView(menu.sectionHeader(entry.getKey()));
+                results.addView(card);
+            });
             List<Hit> hits = entry.getValue();
             for (int i = 0; i < hits.size(); i++) {
-                if (i > 0) card.addView(menu.home.divider());
-                card.addView(resultRow(hits.get(i), q));
-                anySwitch |= flipsHere(hits.get(i));
+                Hit hit = hits.get(i);
+                boolean first = i == 0;
+                steps.add(() -> {
+                    if (!first) card.addView(menu.home.divider());
+                    card.addView(resultRow(hit, q));
+                });
+                anySwitch |= flipsHere(hit);
             }
-            results.addView(card);
         }
-        results.addView(menu.footnote(Tr.n(found.size(), "1 setting matches", "%s settings match") + ". "
-                + Tr.t(anySwitch ? "A switch flips right here; tap a row to open where it lives." : "Tap one to open where it lives.")));
+        String foot = Tr.n(found.size(), "1 setting matches", "%s settings match") + ". "
+                + Tr.t(anySwitch ? "A switch flips right here; tap a row to open where it lives." : "Tap one to open where it lives.");
+        steps.add(() -> results.addView(menu.footnote(foot)));
+        rows.build(steps, atOnce);
     }
 
     /** Whether a result's switch can flip right in the list: a plain switch that can be used now. */

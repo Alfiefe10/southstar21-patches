@@ -315,6 +315,9 @@ final class GlassLens extends View implements GlassTouchRouter.Lens {
         return expressiveBar;
     }
 
+    /** At the bar's right end, px: not the bar's to touch (see {@link FloatingBar#setRoom}). */
+    int room;
+
     /** The tab bar this lens is over. */
     View barView() {
         return bar;
@@ -378,7 +381,8 @@ final class GlassLens extends View implements GlassTouchRouter.Lens {
     private boolean onTouchEventNow(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             updatePill();
-            claimedDown = pill.contains(event.getX(), event.getY());
+            claimedDown = pill.contains(event.getX(), event.getY())
+                    && (room == 0 || event.getX() < getWidth() - room);
         }
         return false;
     }
