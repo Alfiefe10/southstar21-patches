@@ -192,6 +192,11 @@ public final class Compatibility {
         }
     }
 
+    /** What Morphe Patches has stored under {@code key}, as text, or {@code fallback}. */
+    public static String morpheText(String key, String fallback) {
+        return MorpheSettings.text(key, fallback);
+    }
+
     /** Whether the Morphe Patches choice stored under {@code key} is in this app and isn't {@code fallback}. */
     public static boolean morpheChanged(String key, String fallback) {
         try {

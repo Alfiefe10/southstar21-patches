@@ -42,12 +42,13 @@ public final class PlaybackSpeed {
     private static final int[] CHOICES = {50, 75, 90, 100, 110, 125, 150, 175, 200};
     /** Morphe Patches' Playback speed sets the player's speed itself, under this app's controls. */
     private static final String MORPHE_KEY = "morphe_music_playback_speed_enabled";
+    /** The speed picked there. At normal speed theirs passes on whatever the player is given. */
+    private static final String MORPHE_SPEED_KEY = "morphe_music_playback_speed_factor";
     /** A speed that doesn't take (while casting, say) isn't set again sooner than this. */
     private static final long RETRY_MS = 1000;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean checkPending;
-    private static Boolean morphe;
     private static SpeedMemory songs;
     private static long triedAt;
     /** What was set by this, so switching it off puts the normal speed back. */
@@ -92,10 +93,13 @@ public final class PlaybackSpeed {
 
     // endregion
 
-    /** Whether Morphe Patches' own speed is in the app and on: this one stands down for it. */
+    /**
+     * Whether Morphe Patches' own speed is in the app and in use: this one stands down for it. Theirs is
+     * on from the start, so on alone says nothing, and its speed can change at any time.
+     */
     public static boolean morpheOn() {
-        if (morphe == null) morphe = Compatibility.morpheOn(MORPHE_KEY);
-        return morphe;
+        return Compatibility.morpheOn(MORPHE_KEY)
+                && SpeedMemory.otherThanNormal(Compatibility.morpheText(MORPHE_SPEED_KEY, "1.0"));
     }
 
     private static boolean on() {

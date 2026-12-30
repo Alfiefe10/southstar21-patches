@@ -31,6 +31,7 @@ import java.util.ArrayList;
 
 import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
+import app.southstar21.extension.youtubemusic.player.SongSkip;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 import app.southstar21.extension.shared.settings.Tr;
 
@@ -352,6 +353,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      */
     private void skip(boolean next) {
         MediaController c = controller();
+        songSkip.start(isPlaying(), SystemClock.uptimeMillis());
         if (c != null) {
             if (next) c.getTransportControls().skipToNext();
             else c.getTransportControls().skipToPrevious();
@@ -397,7 +399,8 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         PlaybackState state = playbackState();
         if (state == null) return false;
         int s = state.getState();
-        return s == PlaybackState.STATE_PLAYING || s == PlaybackState.STATE_BUFFERING;
+        return songSkip.playing(s == PlaybackState.STATE_PLAYING || s == PlaybackState.STATE_BUFFERING,
+                SystemClock.uptimeMillis());
     }
 
     /** Through the media session; without one, through YouTube Music's own (hidden) button. */
@@ -406,6 +409,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         if (c != null && playbackState() != null) {
             if (isPlaying()) c.getTransportControls().pause();
             else c.getTransportControls().play();
+            songSkip.toggled();
         } else {
             View play = playId == 0 ? null : page.findViewById(playId);
             if (play != null) play.performClick();
@@ -1239,6 +1243,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             settleTitle();
             return;
         }
+        songSkip.start(isPlaying(), SystemClock.uptimeMillis());
         if (skip > 0) {
             c.getTransportControls().skipToNext();
         } else {
@@ -1262,7 +1267,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                     titleOut = false;
                     if (titleChanged) slideTitleIn();
                     // Going back can start the same song over: its title never changes.
-                    else chip.postDelayed(slideTitleIn, 600);
+                    else chip.postDelayed(slideTitleIn, SongSkip.TITLE_MS);
                 })
                 .start();
     }
@@ -1290,6 +1295,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
 
     /** Called with a new title: brings it in if a swipe is waiting for it. */
     private void onTitleChanged() {
+        songSkip.titled();
         if (pendingSkip == 0) return;
         if (titleOut) titleChanged = true;
         else slideTitleIn();
@@ -1461,8 +1467,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
 
     private MediaController controller;
     private long nextLookup;
-    // The session's state and song, read at most twice a second: each read is a call to
-    // YouTube Music's media service, and the bar asks every frame.
+    private final SongSkip songSkip = new SongSkip();
+    // The session's state and song, read at most twice a second (more often after a skip, until
+    // the new song's title is there): each read is a call to YouTube Music's media service, and
+    // the bar asks every frame.
     private PlaybackState cachedState;
     private MediaMetadata cachedMetadata;
     private long nextRead;
@@ -1470,7 +1478,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     private void readSession() {
         long now = SystemClock.uptimeMillis();
         if (now < nextRead) return;
-        nextRead = now + 500;
+        nextRead = now + songSkip.readIn(now);
         MediaController c = controller();
         cachedState = c == null ? null : c.getPlaybackState();
         cachedMetadata = c == null ? null : c.getMetadata();
