@@ -6,7 +6,6 @@ import android.util.Log;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Puts this menu's settings in Morphe Patches' settings export, so their export, import and auto-export
@@ -30,9 +29,10 @@ public final class MorpheExport {
      *
      * @param settingsClass their settings for this app, which registers every one of them
      * @param ours          the preferences this menu's settings are in
-     * @param leftOut       keys in them that aren't settings, e.g. what was seen
+     * @param known         the settings in them by key, with the type each is stored as. Whatever else is
+     *                      kept there stays out both ways, like Community's sign-in and the agreement
      */
-    public static synchronized void start(String settingsClass, SharedPreferences ours, Set<String> leftOut) {
+    public static synchronized void start(String settingsClass, SharedPreferences ours, Map<String, Class<?>> known) {
         if (started || ours == null) return;
         started = true;
         try {
@@ -49,16 +49,16 @@ public final class MorpheExport {
             setting.getMethod("addImportExportCallback", callback).invoke(null,
                     Proxy.newProxyInstance(loader, new Class<?>[]{callback}, (proxy, method, args) -> {
                         if (method.getName().equals("settingsImported")) {
-                            imported((String) get.invoke(text), ours, leftOut);
-                            save(save, text, ours, leftOut);
+                            imported((String) get.invoke(text), ours, known);
+                            save(save, text, ours, known);
                         }
                         return null;
                     }));
 
             // Emptied first, so that Morphe sees a change: an auto-export may have run before this.
             setting.getMethod("resetToDefault").invoke(text);
-            save(save, text, ours, leftOut);
-            listener = (prefs, key) -> save(save, text, ours, leftOut);
+            save(save, text, ours, known);
+            listener = (prefs, key) -> save(save, text, ours, known);
             ours.registerOnSharedPreferenceChangeListener(listener);
         } catch (ClassNotFoundException e) {
             // No Morphe Patches in this app.
@@ -67,20 +67,20 @@ public final class MorpheExport {
         }
     }
 
-    private static void save(Method save, Object text, SharedPreferences ours, Set<String> leftOut) {
+    private static void save(Method save, Object text, SharedPreferences ours, Map<String, Class<?>> known) {
         try {
-            save.invoke(text, SettingsText.write(ours.getAll(), leftOut));
+            save.invoke(text, SettingsText.write(ours.getAll(), known));
         } catch (Throwable t) {
             Log.w(TAG, "Morphe Patches' export couldn't be updated", t);
         }
     }
 
     /** Puts the imported settings in place of ours. An export from before this has none: ours stay. */
-    static void imported(String text, SharedPreferences ours, Set<String> leftOut) {
-        Map<String, Object> values = SettingsText.read(text, leftOut);
+    static void imported(String text, SharedPreferences ours, Map<String, Class<?>> known) {
+        Map<String, Object> values = SettingsText.read(text, known);
         if (values == null) return;
         SharedPreferences.Editor editor = ours.edit();
-        for (String key : SettingsText.settings(ours.getAll(), leftOut).keySet()) {
+        for (String key : SettingsText.settings(ours.getAll(), known).keySet()) {
             if (!values.containsKey(key)) editor.remove(key);
         }
         for (Map.Entry<String, Object> entry : values.entrySet()) {

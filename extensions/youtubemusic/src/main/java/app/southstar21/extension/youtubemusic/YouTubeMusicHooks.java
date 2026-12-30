@@ -85,7 +85,7 @@ public final class YouTubeMusicHooks {
         // A toast when one of Morphe Patches' settings that break these patches comes on.
         start("Compatibility", () -> Compatibility.onFocus(activity));
         start("Settings export", () -> MorpheExport.start( // i18n: skip
-                "app.morphe.extension.music.settings.Settings", Settings.preferences(), Settings.NOT_SETTINGS));
+                "app.morphe.extension.music.settings.Settings", Settings.preferences(), Settings.types()));
     }
 
     private static void start(String name, Runnable start) {

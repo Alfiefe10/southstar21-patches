@@ -3,6 +3,7 @@ package app.southstar21.extension.youtubemusic.settings;
 import android.content.Context;
 import android.content.SharedPreferences;
 import app.southstar21.extension.shared.settings.Tr;
+import app.southstar21.extension.youtubemusic.liquidglass.GlassLook;
 
 /**
  * The settings of the southstar21 Patches menu, stored in YouTube Music's own preferences.
@@ -21,10 +22,6 @@ public final class Settings {
     private static final String KEY_SONG_SPEEDS = "player_song_speeds";
     private static final String KEY_HIDDEN_SHELVES = "home_hidden_shelves";
     private static final String KEY_SEEN_SHELVES = "home_seen_shelves";
-    /** What is kept here that isn't a setting, for Morphe Patches' export to leave out. */
-    public static final java.util.Set<String> NOT_SETTINGS = java.util.Collections.unmodifiableSet(
-            new java.util.HashSet<>(java.util.Arrays.asList(KEY_WELCOME_SHOWN, KEY_LIBRARY_CHIP,
-                    KEY_LIBRARY_CHIP_LABEL, KEY_SONG_SPEEDS, KEY_SEEN_SHELVES)));
     /** How many shelf titles the menu remembers having seen. */
     private static final int SEEN_SHELVES_MAX = 40;
 
@@ -193,6 +190,21 @@ public final class Settings {
     private static volatile java.util.List<String> seenShelves = java.util.Collections.emptyList();
 
     private Settings() {
+    }
+
+    /**
+     * Every setting kept here by key, with the type it's stored as, for Morphe Patches' export. Named one by
+     * one: Community's sign-in and its agreement, and what was seen or last used, are in the same file.
+     */
+    public static java.util.Map<String, Class<?>> types() {
+        java.util.Map<String, Class<?>> types = new java.util.HashMap<>();
+        for (Stored stored : STORED) types.put(stored.key, stored instanceof StoredBoolean ? Boolean.class : Integer.class);
+        types.put(KEY_HIDE_COVER, Boolean.class);
+        for (String key : java.util.Arrays.asList(KEY_BUTTON_ORDER, KEY_LOGO_NAME, KEY_HIDDEN_SHELVES, KEY_MENU_LANGUAGE)) {
+            types.put(key, String.class);
+        }
+        for (String key : GlassLook.keys()) types.put(key, Integer.class);
+        return types;
     }
 
     /** Loads the stored values. Safe to call again. */
