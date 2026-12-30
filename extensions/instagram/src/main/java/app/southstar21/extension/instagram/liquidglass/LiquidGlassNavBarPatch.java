@@ -664,6 +664,22 @@ public final class LiquidGlassNavBarPatch {
         return instagramGap;
     }
 
+    /**
+     * Called at the start of Instagram's Application.onCreate: watches for the activities chats
+     * open in, which can come up without the main one (from a notification, or when Android
+     * restores Instagram on a chat), where {@link #onMainActivityReady} was too late or never ran
+     * (#207). Only registers: the settings are read once such an activity shows.
+     */
+    @SuppressWarnings("unused")
+    public static void onApplicationCreated(android.app.Application app) {
+        try {
+            ChatGlass.watch(app);
+            ModalReels.watch(app);
+        } catch (Throwable t) {
+            Log.e(TAG, "Couldn't start watching for chats", t);
+        }
+    }
+
     /** Called by {@link InstagramHooks} when the navigation bar or the other glass is switched on. */
     public static void onMainActivityReady(Activity activity) {
         // Glass a look turned on stops being the look's once you change it by hand.
@@ -687,7 +703,7 @@ public final class LiquidGlassNavBarPatch {
         }
         try {
             // A reel opened from a chat shows in a modal activity: its Reels glass and sheets.
-            ModalReels.watch(activity);
+            ModalReels.watch(activity.getApplication());
         } catch (Throwable t) {
             Log.e(TAG, "Couldn't start watching chats' reels", t);
         }

@@ -48,11 +48,11 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
         this.decor = activity.getWindow().getDecorView();
     }
 
-    /** Called with the main activity: registers once for the modal activities as they come up. */
-    static void watch(Activity main) {
+    /** Registers once for the modal activities as they come up. */
+    static void watch(Application app) {
         if (hooked) return;
         hooked = true;
-        main.getApplication().registerActivityLifecycleCallbacks(new Hosts());
+        app.registerActivityLifecycleCallbacks(new Hosts());
     }
 
     /** Instagram's modal activities (a chat, and a reel opened from it). */

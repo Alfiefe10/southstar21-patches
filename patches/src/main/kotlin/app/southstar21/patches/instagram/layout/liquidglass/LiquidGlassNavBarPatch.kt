@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.southstar21.patches.instagram.misc.extension.sharedExtensionPatch
+import app.southstar21.patches.instagram.shared.ApplicationCreateFingerprint
 import app.southstar21.patches.instagram.shared.ClipsViewerFragmentOnViewCreatedFingerprint
 import app.southstar21.patches.instagram.shared.Constants.COMPATIBILITY_INSTAGRAM
 import app.southstar21.util.markExtensionIncluded
@@ -128,6 +129,14 @@ val liquidGlassNavBarPatch = bytecodePatch(
         optionalHook(PATCH_NAME, "Reels viewer created") { viewerCreated.method }?.addInstructions(
             0,
             "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onReelsViewerCreated(Landroid/view/View;)V",
+        )
+
+        // Chats open in an activity of their own, which a notification, or Android bringing
+        // Instagram back, can start without the main one ever coming up. Optional: without it
+        // those are only watched once the main activity has shown, as before.
+        optionalHook(PATCH_NAME, "chats from the start") { ApplicationCreateFingerprint.method }?.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onApplicationCreated(Landroid/app/Application;)V",
         )
 
         // Instagram gives short reels no seek bar, or one hidden until you hold the reel, going by
