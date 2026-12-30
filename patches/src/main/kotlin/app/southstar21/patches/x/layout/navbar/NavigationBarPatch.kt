@@ -127,14 +127,24 @@ private fun hookGlassSwitch() {
     mutable(reader).apply {
         val at = instructions.withIndex().filter { it.value.string == GLASS_SWITCH }.map { it.index }
             .theOnly("place where $GLASS_SWITCH is read")
-        val read = instructions.getOrNull(at + 1)?.call
-        val result = instructions.getOrNull(at + 2)
-        if (read?.name != "getBoolean" || read.returnType != "Z" || result?.opcode != Opcode.MOVE_RESULT) {
+        // The first read after the name, whatever another patch has put between the two.
+        val readAt = (at + 1 until instructions.size).firstOrNull { instructions[it].call?.name == "getBoolean" }
+            .orChanged("the read of $GLASS_SWITCH")
+        val result = instructions.getOrNull(readAt + 1)
+        if (instructions[readAt].call?.returnType != "Z" || result?.opcode != Opcode.MOVE_RESULT ||
+            instructions.subList(at + 1, readAt).any { it.string != null }
+        ) {
             null.orChanged("the read of $GLASS_SWITCH")
         }
         val register = (result as OneRegisterInstruction).registerA
+        // Right before the answer is handed on: what other patches make of it comes before, and this has the last word.
+        val handedOn = (readAt + 2 until instructions.size).firstOrNull { instructions[it].call?.name == "valueOf" }
+            .orChanged("the answer to $GLASS_SWITCH")
+        if (instructions.subList(readAt + 2, handedOn).any { it.string != null || it.opcode.name.startsWith("return") }) {
+            null.orChanged("the answer to $GLASS_SWITCH")
+        }
         addInstructions(
-            at + 3,
+            handedOn,
             """
                 invoke-static/range { v$register .. v$register }, $NAV_BAR->glassLayout(Z)Z
                 move-result v$register
