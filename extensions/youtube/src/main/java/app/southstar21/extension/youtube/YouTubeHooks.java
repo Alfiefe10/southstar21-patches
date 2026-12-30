@@ -2,6 +2,8 @@ package app.southstar21.extension.youtube;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import app.southstar21.extension.shared.bar.BarKit;
@@ -17,7 +19,7 @@ public final class YouTubeHooks {
     /** The action of the intent our row in YouTube's settings carries (see the shared extension patch). */
     private static final String OPEN_MENU = "app.southstar21.youtube.OPEN_MENU";
 
-    private static boolean welcomed;
+    private static boolean welcomed, created;
 
     private YouTubeHooks() {
     }
@@ -29,6 +31,14 @@ public final class YouTubeHooks {
     public static void onMainActivityCreate(Activity activity) {
         start("Settings", () -> BarKit.init(activity, YouTubeApp.INSTANCE));
         start("Navigation bar", () -> NavigationBarPatch.decide(activity));
+        // Made anew in front, for a new theme, it keeps its window, which has the focus already: nobody
+        // tells of it again. Later, as there are no views yet.
+        if (created) new Handler(Looper.getMainLooper()).post(() -> {
+            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                start("Navigation bar", () -> NavigationBarPatch.onMainActivityReady(activity));
+            }
+        });
+        created = true;
     }
 
     /** Called when the main screen gets or loses focus: its views are there by then. */

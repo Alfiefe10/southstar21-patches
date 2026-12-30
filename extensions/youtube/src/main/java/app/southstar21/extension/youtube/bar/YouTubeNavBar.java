@@ -38,8 +38,8 @@ import app.southstar21.extension.youtube.YouTubeHooks;
 final class YouTubeNavBar implements FloatingBar.Listener {
     /** The one that is up. A new activity gets a new one. */
     private static WeakReference<YouTubeNavBar> shown = new WeakReference<>(null);
-    /** The screen whose bar is waited for. */
-    private static WeakReference<View> waiting = new WeakReference<>(null);
+    /** The activity whose bar is waited for. A new one can have the window of the one before. */
+    private static WeakReference<Activity> waiting = new WeakReference<>(null);
 
     /** How far above the bar the pages start to fade, in px, as last told: the kit says 0 while they don't. */
     private int fade;
@@ -83,14 +83,15 @@ final class YouTubeNavBar implements FloatingBar.Listener {
     static void putUp(Activity activity) {
         if (tryPutUp(activity)) return;
         View screen = activity.getWindow().getDecorView();
-        if (waiting.get() == screen) return;
-        waiting = new WeakReference<>(screen);
+        if (waiting.get() == activity) return;
+        waiting = new WeakReference<>(activity);
         screen.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override
             public void onGlobalLayout() {
-                if (!tryPutUp(activity) && !activity.isDestroyed()) return;
+                // One that is gone may still find the bar of the next in the window they share.
+                if (!activity.isDestroyed() && !tryPutUp(activity)) return;
                 screen.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                waiting.clear();
+                if (waiting.get() == activity) waiting.clear();
             }
         });
     }
@@ -106,6 +107,10 @@ final class YouTubeNavBar implements FloatingBar.Listener {
         shown = new WeakReference<>(bar);
         bar.start();
         return true;
+    }
+
+    private void again() {
+        if (!stopped && !activity.isFinishing() && !activity.isDestroyed()) putUp(activity);
     }
 
     /** Whether ours is there instead of this bar of YouTube's. */
@@ -143,6 +148,8 @@ final class YouTubeNavBar implements FloatingBar.Listener {
             @Override
             public void onViewDetachedFromWindow(View v) {
                 listen(v, false);
+                // YouTube made the views of its screen anew: nothing else tells of that.
+                if (!stopped) activity.getWindow().getDecorView().post(YouTubeNavBar.this::again);
             }
         });
         // The frame it is put up on is drawn right after.
