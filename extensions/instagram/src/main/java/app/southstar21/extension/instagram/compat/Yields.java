@@ -40,6 +40,8 @@ public final class Yields {
         /** The background in light mode. */
         LIGHT,
         FONT,
+        /** The style of emoji. */
+        EMOJI,
         HEADER,
         /** The story rings' colors. */
         STORY_RINGS,
@@ -228,6 +230,12 @@ public final class Yields {
                         "HushGram's font is used",
                         () -> HushGram.inBuild("font") && !"INSTAGRAM".equals(HushGram.string("hushgram_font", "INSTAGRAM")),
                         look(() -> LookSettings.FONT.get() != LookSettings.FONT_INSTAGRAM), false, Part.FONT),
+                new Yield(h, "look_emoji", "Emoji style", "Layout", "Look > Emoji",
+                        "Both change how emoji look.",
+                        "HushGram's emoji are used",
+                        () -> HushGram.inBuild("emojiStyle") && (HushGram.bool("hushgram_noto_emoji", false)
+                                || !"PHONE".equals(HushGram.string("hushgram_emoji_font", "PHONE"))),
+                        look(() -> LookSettings.EMOJI.get() != LookSettings.EMOJI_PHONE), false, Part.EMOJI),
                 new Yield(h, "look_header", "Home header text", "Layout", "Look > Home header",
                         "Both change the title at the top of Home.",
                         "HushGram's header is used",
@@ -298,6 +306,11 @@ public final class Yields {
                         "Piko's font is used",
                         Yields::pikoFontOn,
                         look(() -> LookSettings.FONT.get() != LookSettings.FONT_INSTAGRAM), false, Part.FONT),
+                new Yield(p, "look_piko_emoji", "Custom emoji font", "Font", "Look > Emoji",
+                        "Both change how emoji look.",
+                        "Piko's emoji are used",
+                        () -> Piko.inBuild("customEmojiFont") && pikoFile("piko_emoji_font.ttf"),
+                        look(() -> LookSettings.EMOJI.get() != LookSettings.EMOJI_PHONE), false, Part.EMOJI),
                 new Yield(p, "look_piko_rings", "Customise story ring size", "Stories", "Look > Large stories",
                         "Both change how big stories are at the top of Home.",
                         "Piko's size is used",
@@ -349,9 +362,14 @@ public final class Yields {
     private static boolean pikoFontOn() {
         if (!Piko.inBuild("customFont")) return false;
         if (Piko.bool("use_system_font", false)) return true;
+        return pikoFile("custom_font.ttf");
+    }
+
+    /** Whether Piko keeps a font under this name: its fonts are on once there's a file. */
+    private static boolean pikoFile(String name) {
         Context context = Settings.applicationOrNull();
         if (context == null) return false;
-        File file = new File(context.getFilesDir(), "custom_font.ttf");
+        File file = new File(context.getFilesDir(), name);
         return file.isFile() && file.length() > 0;
     }
 

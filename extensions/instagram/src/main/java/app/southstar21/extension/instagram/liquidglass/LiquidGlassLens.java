@@ -372,10 +372,138 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     public boolean onTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             updatePill();
-            claimedDown = pill.contains(event.getX(), event.getY());
+            downInGap = false;
+            claimedDown = pill.contains(event.getX(), event.getY())
+                    || search != null && touchesSearch(event.getX(), event.getY());
         }
         return false;
     }
+
+    // region Search on its own
+
+    /** The Search tab while it has a piece of its own beside the bar, or null. */
+    private View search;
+    /** The tab the shrunk bar is closed over: the open one, or the last that was before Search. */
+    private View kept;
+    /** Search's piece, in this view's coordinates. */
+    private final RectF searchPill = new RectF();
+    /** What the tabs were last placed for. */
+    private int placedFor;
+    /** The last touch down was between the bar and Search. */
+    private boolean downInGap;
+
+    /** On Search's piece, or between it and the bar while they're side by side: that's the nearer one's, not the page's. */
+    private boolean touchesSearch(float x, float y) {
+        if (searchPill.contains(x, y)) return true;
+        float from = Math.min(pill.right, searchPill.right), to = Math.max(pill.left, searchPill.left);
+        downInGap = to - from <= 2 * SplitBar.GAP_DP * density && x >= from && x <= to
+                && y >= pill.top && y <= pill.bottom;
+        return downInGap;
+    }
+
+    /** Before the bar is placed for a frame: whether Search stands on its own, and which tab the bar keeps. */
+    private void syncSearch(View selected) {
+        View now = expressiveBar.apart(style());
+        boolean onLeft = bar.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        if (now != search) {
+            search = now;
+            appliedMinimize = -1f;
+            if (now == null) {
+                kept = null;
+                searchPill.setEmpty();
+                if (expressive == ExpressiveLayout.NONE) putBackTabs();
+            }
+            startAnimating();
+        }
+        glass.setApart(now != null && expressive == ExpressiveLayout.NONE, onLeft);
+        if (now == null) return;
+        if (selected != null && selected != now) {
+            kept = selected;
+        } else if (kept == null || kept == now || kept.getParent() != bar || kept.getVisibility() != VISIBLE) {
+            kept = null;
+            for (int i = 0; i < bar.getChildCount() && kept == null; i++) {
+                View child = bar.getChildAt(i);
+                if (child != now && child.getVisibility() == VISIBLE) kept = child;
+            }
+        }
+        expressiveBar.setKept(kept);
+    }
+
+    /** The tabs as Instagram has them, for {@link #applyMinimize} to scale. */
+    private void putBackTabs() {
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            child.setAlpha(1f);
+            child.setTranslationX(0f);
+            child.setTranslationY(0f);
+        }
+    }
+
+    /** Everything but the motion that the tabs' places come from. */
+    private int placesKey(RectF full) {
+        int key = 31 * Float.floatToIntBits(full.left) + Float.floatToIntBits(full.right);
+        key = 31 * (31 * key + Float.floatToIntBits(full.bottom)) + style().tabInsetDp;
+        key = 31 * key + System.identityHashCode(kept);
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            key = 31 * (31 * key + child.getLeft()) + child.getWidth();
+            key = 31 * key + child.getVisibility();
+        }
+        return key == 0 ? 1 : key;
+    }
+
+    /** Puts the tabs where {@link SplitBar} has them, {@code scale} times their size. */
+    private void placeApart(RectF full, float scale, float swell, float leanPx) {
+        glass.getPill();
+        SplitBar split = glass.split;
+        int others = visibleTabCount() - 1;
+        float inset = style().tabInsetDp * density, middle = split.middle();
+        // Scaled around the bar's bottom, and swollen around its middle, as in applyMinimize.
+        float down = full.height() / 2f * (scale * swell - glass.scaleY());
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (child.getVisibility() != VISIBLE) continue;
+            float alpha = child == search || child == kept ? 1f : split.others();
+            float at, own = child.getLeft() + child.getWidth() / 2f;
+            if (child == search) {
+                at = split.searchMiddle();
+            } else {
+                int place = 0;
+                for (int k = 0; k < bar.getChildCount(); k++) {
+                    View other = bar.getChildAt(k);
+                    if (other != search && other.getVisibility() == VISIBLE && other.getLeft() < child.getLeft()) place++;
+                }
+                at = middle + (split.tab(place, others, inset) - middle) * swell;
+            }
+            child.setPivotX(child.getWidth() / 2f);
+            child.setPivotY(full.bottom - child.getTop());
+            child.setScaleX(scale * swell);
+            child.setScaleY(scale * swell);
+            child.setAlpha(alpha);
+            // Gone: moved out of the way too, or it would still take touches.
+            child.setTranslationX(alpha <= 0.01f ? -3f * bar.getRootView().getWidth() : at - own + leanPx);
+            child.setTranslationY(down);
+        }
+    }
+
+    /** A tab the shrunk bar has closed over, which is nowhere on it. */
+    private boolean gone(View tab) {
+        return search != null && expressive == ExpressiveLayout.NONE && tab.getAlpha() <= 0.01f;
+    }
+
+    /** How far the selection is on its way from the bar to Search, 0 to 1. */
+    private float toSearch() {
+        if (search == null) return 0f;
+        return glass.split.toSearch(x.value + getLeft() - bar.getLeft(), visibleTabCount() - 1, style().tabInsetDp * density);
+    }
+
+    private boolean touchExploring() {
+        android.view.accessibility.AccessibilityManager a11y = (android.view.accessibility.AccessibilityManager)
+                getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return a11y != null && a11y.isEnabled() && a11y.isTouchExplorationEnabled();
+    }
+
+    // endregion
 
     /** Finger down on the pill: pop the lens towards it. */
     @Override
@@ -388,7 +516,8 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         pressedTab = tabAt(localX);
         returnAt = 0;
         press.target = 1f;
-        foldedPress = folded();
+        // Search stands beside the folded bar: a tap on it is one.
+        foldedPress = folded() && (search == null || pressedTab != search);
         if (expressive != ExpressiveLayout.NONE) {
             // The pressed tab gives under the finger; the selection only moves with a drag or a tap.
             startAnimating();
@@ -424,7 +553,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         dragging = true;
         // A drag along the bar is not a content scroll. Bring a hiding bar back.
         if (hide.target != 0f) hide.target = 0f;
-        if (expressive != ExpressiveLayout.NONE) minimize.target = 0f;
+        if (expressive != ExpressiveLayout.NONE || search != null) expandShrunk();
         if (southstar21) {
             x.target = clampX(dragAnchor + localX);
             lean.snap(lean.value + localX - dragLastX);
@@ -518,7 +647,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
      */
     boolean deferTapOnOtherTab() {
         View target = pressedTab;
-        if (expressive != ExpressiveLayout.NONE && !dragging) {
+        if ((expressive != ExpressiveLayout.NONE || search != null) && !dragging) {
             if (foldedPress) {
                 // Only the open tab is left: a tap brings the others back, and isn't one on it,
                 // which would scroll its page to the top.
@@ -533,6 +662,10 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
                 target.performClick();
                 return true;
             }
+            if (downInGap && target == lastSelected) {
+                release();
+                return true;
+            }
         }
         if (!style().switchAfterGlide || dragging || target == null || target == lastSelected
                 || target.getParent() != bar) {
@@ -543,16 +676,17 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         return true;
     }
 
-    /** The press began while the Expressive bar was folded to its open tab. */
+    /** The press began while the bar was folded to its open tab. */
     private boolean foldedPress;
 
-    /** Whether the Expressive bar is folded to its open tab, or on its way there. */
+    /** Whether the bar is folded to its open tab, or on its way there. */
     private boolean folded() {
         return canFold() && minimize.target > 0.5f;
     }
 
     private boolean canFold() {
-        return expressive != ExpressiveLayout.NONE && expressive != ExpressiveLayout.DOCKED && !scrollHides();
+        if (expressive == ExpressiveLayout.NONE) return search != null && !scrollHides();
+        return expressive != ExpressiveLayout.DOCKED && !scrollHides();
     }
 
     /** Sends the drop to {@code target}, which opens once it has nearly arrived (see {@link #step}). */
@@ -601,6 +735,8 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         }
         float target = dy < 0 && style().shrinkOnScroll ? 1f : 0f;
         if (minimize.target == target) return;
+        // TalkBack users find the tabs by their place, and those the bar closes over have none.
+        if (target > 0f && search != null && touchExploring()) return;
         if (expressive == ExpressiveLayout.NONE && !style().solid && LiquidGlassNavBarPatch.jelly(getContext())) {
             fold.start(minimize, target, southstar21 ? 420f / 260f : 1f);
         } else {
@@ -633,6 +769,10 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             hide.target = 0f;
             startAnimating();
         }
+        expandShrunk();
+    }
+
+    private void expandShrunk() {
         if (minimize.target == 0f) return;
         fold.turn(minimize, 0f);
         minimize.target = 0f;
@@ -980,7 +1120,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         float bestDist = Float.MAX_VALUE;
         for (int i = 0; i < bar.getChildCount(); i++) {
             View child = bar.getChildAt(i);
-            if (child.getVisibility() != VISIBLE) continue;
+            if (child.getVisibility() != VISIBLE || gone(child)) continue;
             float dist = Math.abs(barCenterOf(child) - bx);
             if (dist < bestDist) {
                 bestDist = dist;
@@ -997,7 +1137,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     /** Horizontal center of a tab in the bar's coordinates, including its shrink transform. */
     private float barCenterOf(View tab) {
         // The Expressive bars move their tabs about: the selection goes by where Instagram has them.
-        if (expressive != ExpressiveLayout.NONE) return tab.getLeft() + tab.getWidth() / 2f;
+        if (expressive != ExpressiveLayout.NONE) return expressiveBar.middle(tab);
         return tab.getLeft() + tab.getPivotX() + (tab.getWidth() / 2f - tab.getPivotX()) * tab.getScaleX()
                 + tab.getTranslationX();
     }
@@ -1044,6 +1184,11 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             return first > last ? value : Math.max(first, Math.min(last, value));
         }
         float half = currentRestWidth() * 0.5f;
+        if (search != null) {
+            float end = searchPill.centerX();
+            return end < pill.left ? Math.max(end, Math.min(pill.right - half, value))
+                    : Math.max(pill.left + half, Math.min(end, value));
+        }
         return Math.max(pill.left + half, Math.min(pill.right - half, value));
     }
 
@@ -1168,6 +1313,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             selected = lastSelected;
         }
         if (selected != lastSelected && lastSelected != null) expand();
+        syncSearch(selected);
         applyMinimize(selected);
         if (southstar21) glass.setGlow(glow.value, x.value + getLeft() - bar.getLeft());
         if (selected != lastSelected) {
@@ -1266,7 +1412,8 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         }
         // The Expressive bar places its tabs itself, once the selection is known (see sync).
         if (expressive != ExpressiveLayout.NONE) return;
-        float raw = hides || hideDrivesShrink ? hide.value : minimize.value;
+        // With Search on its own the bar slides off as it is: closing over a tab on the way would be one motion too many.
+        float raw = !hides && !hideDrivesShrink ? minimize.value : search != null ? 0f : hide.value;
         float m = raw < 0f ? 0f : (raw > 1f ? 1f : raw);
         float mh = m;
         if (fold.moving() && !hides && !hideDrivesShrink) {
@@ -1289,7 +1436,8 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             // turns more liquid (see LiquidGlassDrawable.setLiquid).
             float width = Math.max(1f, glass.getFullPill().width());
             float h = Math.max(0f, hold.value);
-            swell = 1f + 10f * density / width * h;
+            // Beside Search it zooms less, or the two would close the gap between them.
+            swell = 1f + (search != null ? 4f : 10f) * density / width * h;
             glass.setLiquid(Math.min(1.2f, h));
             leanPx = Math.round(rubber.value * 2f) / 2f;
             // The capsule rides along with the bar: shift it by exactly as much as the bar
@@ -1299,10 +1447,12 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         boolean folds = m != mh;
         boolean transformed = swell != 1f || leanPx != 0f || appliedSwell != 1f || appliedLean != 0f
                 || folds || appliedFold;
-        if (m == appliedMinimize && mh == appliedHeight && swell == appliedSwell && leanPx == appliedLean
+        int places = search == null ? 0 : placesKey(glass.getFullPill());
+        if (places == placedFor && m == appliedMinimize && mh == appliedHeight && swell == appliedSwell && leanPx == appliedLean
                 && selected == lastSelected) {
             return;
         }
+        placedFor = places;
         appliedMinimize = m;
         appliedHeight = mh;
         appliedFold = folds;
@@ -1315,6 +1465,10 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
 
         RectF full = glass.getFullPill();
         float scale = glass.currentScale();
+        if (search != null) {
+            placeApart(full, scale, swell, leanPx);
+            return;
+        }
         // The swell is around the shrunk pill's center, half its height above the shared pivot.
         // The tabs keep their shape: a bar whose width and height differ moves them to where it is.
         float swellDy = folds ? full.height() / 2f * (scale * swell - glass.scaleY())
@@ -1379,7 +1533,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         float min = Float.MAX_VALUE, max = -Float.MAX_VALUE;
         for (int i = 0; i < bar.getChildCount(); i++) {
             View child = bar.getChildAt(i);
-            if (child.getVisibility() != VISIBLE) continue;
+            if (child.getVisibility() != VISIBLE || gone(child)) continue;
             float c = barCenterOf(child);
             min = Math.min(min, c);
             max = Math.max(max, c);
@@ -1420,13 +1574,22 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         float dx = bar.getLeft() - getLeft();
         float dy = bar.getTop() + bar.getTranslationY() - getTop() - getTranslationY();
         pill.set(p.left + dx, p.top + dy, p.right + dx, p.bottom + dy);
+        if (search == null) return;
+        RectF s = glass.getSearchPill();
+        searchPill.set(s.left + dx, s.top + dy, s.right + dx, s.bottom + dy);
     }
 
     private float currentRestWidth() {
         View ref = lastSelected != null ? lastSelected : (bar.getChildCount() > 0 ? bar.getChildAt(0) : null);
         float tab = ref != null ? ref.getWidth() * ref.getScaleX() : pill.height();
         // iOS Instagram's selected capsule is about 10dp wider than its tab, shrinking with the bar.
-        return Math.min(tab + style().selectionWidthDp * density * glass.currentScale(), pill.width());
+        float width = Math.min(tab + style().selectionWidthDp * density * glass.currentScale(), pill.width());
+        if (search == null || expressive != ExpressiveLayout.NONE) return width;
+        // Round in a piece that is: on Search, and on the bar as it closes over its open tab.
+        float round = pill.height() - 2 * style().selectionInsetDp * density * glass.currentScale();
+        tab = glass.split.slot(visibleTabCount() - 1, style().tabInsetDp * density) * glass.currentScale();
+        width = Math.min(tab + style().selectionWidthDp * density * glass.currentScale(), Math.max(round, pill.width()));
+        return ColorMath.lerp(ColorMath.lerp(width, round, glass.split.shut), round, toSearch());
     }
 
     // endregion
@@ -1582,7 +1745,10 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         float grow = droplet ? Math.min(p, 1f) : 0f;
         float w = Math.min(ColorMath.lerp(restW, pressedW, grow) * stretch, maxW);
         float h = Math.min(ColorMath.lerp(restH, maxH, grow) / (float) Math.sqrt(stretch), maxH);
-        float cx = Math.max(pill.left + inset + w / 2f, Math.min(pill.right - inset - w / 2f, x.value));
+        float way = toSearch();
+        float from = search == null ? pill.left : ColorMath.lerp(pill.left, searchPill.left, way);
+        float to = search == null ? pill.right : ColorMath.lerp(pill.right, searchPill.right, way);
+        float cx = Math.max(from + inset + w / 2f, Math.min(to - inset - w / 2f, x.value));
         float cy = pill.centerY();
         lens.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
         float r = h / 2f * style().roundness;
@@ -1745,6 +1911,8 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         if (restFade <= 0f || restRect.isEmpty()) return;
         savedLens.set(lens);
         lens.set(restRect);
+        int save = canvas.save();
+        clipToPieces(canvas);
         try {
             if (restGlassy) {
                 glassyCapsule.draw(canvas, lens, restRadius, restDark, restFade, density);
@@ -1755,8 +1923,28 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
                 canvas.drawRoundRect(lens, restRadius, restRadius, fill);
             }
         } finally {
+            canvas.restoreToCount(save);
             lens.set(savedLens);
         }
+    }
+
+    private android.graphics.Path pieces;
+
+    /** On its way to Search the flat capsule goes under the gap: nothing of it lies on the page. */
+    private void clipToPieces(Canvas canvas) {
+        RectF beside = glass.getSearchPill();
+        if (search == null || beside.isEmpty()) return;
+        RectF own = glass.getPill();
+        if (restRect.left >= own.left && restRect.right <= own.right
+                || restRect.left >= beside.left && restRect.right <= beside.right) {
+            return;
+        }
+        if (pieces == null) pieces = new android.graphics.Path();
+        float r = glass.cornerRadius();
+        pieces.rewind();
+        pieces.addRoundRect(own, r, r, android.graphics.Path.Direction.CW);
+        pieces.addRoundRect(beside, r, r, android.graphics.Path.Direction.CW);
+        canvas.clipPath(pieces);
     }
 
     // endregion

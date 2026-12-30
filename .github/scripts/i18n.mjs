@@ -38,6 +38,7 @@ export const SOURCES = [
     `${IG}/preview`,
     `${IG}/ui`,
     `${IG}/ads`,
+    `${IG}/download`,
     `${IG}/navbuttons`,
     `${IG}/profilepicture`,
     `${IG}/reels`,
@@ -60,7 +61,7 @@ export const SOURCES = [
 
 /** Files in SOURCES with no menu text: report bodies (sent in English), shaders, file formats. */
 const SKIP_FILES = ['community/Diagnostics.java', 'community/Metadata.java', 'liquidglass/LiquidGlassDrawable.java',
-    'liquidglass/LiquidGlassLens.java', 'look/LookEngine.java', 'look/RepostIcons.java', 'liquidglass/RenderLoop.java'];
+    'liquidglass/LiquidGlassLens.java', 'look/LookEngine.java', 'download/Dash.java', 'look/RepostIcons.java', 'liquidglass/RenderLoop.java'];
 
 /** Calls whose string arguments are never shown: logs, keys, reflection, comparisons. */
 const SKIP_CALLS = new Set([

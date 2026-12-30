@@ -141,13 +141,20 @@ internal val lookCornersPatch = resourcePatch {
     execute {
         val started = System.nanoTime()
         try {
+            // Files left alone because they couldn't be read, by the part they belong to.
+            val unread = HashMap<String, MutableList<String>>()
+            fun unread(part: String, path: String, e: Exception) {
+                log.info("Look corners: skipped $path: ${e.message}")
+                unread.getOrPut(part) { mutableListOf() } += path
+            }
+
             val dimensFile = get("res/values/dimens.xml")
             val variants = HashSet<String>()
             for (path in decode("res/values-*/dimens.xml")) {
                 try {
                     for (m in DIMEN_DECL.findAll(get(path).readText())) variants.add(m.groupValues[1])
                 } catch (e: Exception) {
-                    log.info("Look corners: skipped $path: ${e.message}")
+                    unread("qualified dimens", path, e)
                 }
             }
             val rewriter = Rewriter(Dimens(dimensFile.readText(), variants))
@@ -187,7 +194,7 @@ internal val lookCornersPatch = resourcePatch {
                         drawables++
                     }
                 } catch (e: Exception) {
-                    log.info("Look corners: skipped $path: ${e.message}")
+                    unread("drawables", path, e)
                 }
             }
 
@@ -204,7 +211,7 @@ internal val lookCornersPatch = resourcePatch {
                         layouts++
                     }
                 } catch (e: Exception) {
-                    log.info("Look corners: skipped $path: ${e.message}")
+                    unread("layouts", path, e)
                 }
             }
 
@@ -218,7 +225,7 @@ internal val lookCornersPatch = resourcePatch {
                         styles++
                     }
                 } catch (e: Exception) {
-                    log.info("Look corners: skipped $path: ${e.message}")
+                    unread("styles", path, e)
                 }
             }
 
@@ -249,6 +256,21 @@ internal val lookCornersPatch = resourcePatch {
                     "$skippedNames drawables left alone by name, ${(System.nanoTime() - started) / 1_000_000} ms",
             )
             reportHook(LOOK_PATCH, "corners", true)
+            val parts = listOf(
+                "qualified dimens" to variants.size,
+                "drawables" to drawables,
+                "layouts" to layouts,
+                "styles" to styles,
+            )
+            for ((part, found) in parts) {
+                val left = unread[part].orEmpty()
+                reportHook(
+                    LOOK_PATCH,
+                    "corners in $part",
+                    found > 0 && left.isEmpty(),
+                    if (left.isEmpty()) "none found" else "${left.size} unreadable, first ${left.first()}",
+                )
+            }
         } catch (e: Exception) {
             reportHook(LOOK_PATCH, "corners", false, e.toString())
         }

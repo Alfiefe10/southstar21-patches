@@ -16,7 +16,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-import app.southstar21.extension.instagram.BuildConfig;
 import app.southstar21.extension.instagram.InstagramHooks;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.settings.Settings;
@@ -33,8 +32,6 @@ public final class Compatibility {
     private static final String SEEN_KEY = "compat_hushgram_seen";
     private static final long TOAST_DELAY_MS = 2500;
 
-    /** The Instagram release these patches target, from the patches' one place for it: "460". */
-    private static final String PATCHED_RELEASE = BuildConfig.INSTAGRAM_VERSION.split("\\.")[0];
     /** The Instagram release Piko 3.13.0 supports. */
     private static final String PIKO_RELEASE = "458";
 
@@ -45,18 +42,23 @@ public final class Compatibility {
 
     /** The other patch sets people combine with these. */
     public enum Source {
-        HUSHGRAM("HushGram", "Tested with HushGram 0.0.27 on Instagram %s.", PATCHED_RELEASE,
-                "Its settings open from the top of Instagram's Settings and activity."),
-        PIKO("Piko", "Tested with Piko 3.13.0 on Instagram %s.", PATCHED_RELEASE,
-                "Its settings open from Instagram's Settings and activity.");
+        HUSHGRAM("HushGram", "Tested with HushGram 0.0.27 on Instagram %s.",
+                "Its settings open from the top of Instagram's Settings and activity.", "460"),
+        PIKO("Piko", "Tested with Piko 3.13.0 on Instagram %s.",
+                "Its settings open from Instagram's Settings and activity.", "460");
 
         public final String title;
-        /** Which versions the list was made with, %s for the Instagram version. */
-        private final String tested, testedOn;
+        /** Which versions the list was made with, %s for the Instagram versions. */
+        private final String tested;
+        /**
+         * The Instagram releases both were patched and run on, oldest first. Written down, not taken
+         * from the version these patches target: add one only once it has been tested.
+         */
+        private final String[] testedOn;
         /** Where its settings are, for when they can't be opened from here. */
         public final String settingsHint;
 
-        Source(String title, String tested, String testedOn, String settingsHint) {
+        Source(String title, String tested, String settingsHint, String... testedOn) {
             this.title = title;
             this.tested = tested;
             this.testedOn = testedOn;
@@ -65,7 +67,12 @@ public final class Compatibility {
 
         /** Which versions the list was made with, in the menu's language. */
         public String tested() {
-            return Tr.f(tested, testedOn);
+            return Tr.f(tested, String.join(", ", testedOn));
+        }
+
+        /** The newest Instagram release it was tested on. */
+        String newestTested() {
+            return testedOn[testedOn.length - 1];
         }
 
         /** Whether its patches are in this Instagram. */
@@ -279,7 +286,7 @@ public final class Compatibility {
 
     /** A note's text in the menu's language, with the Instagram versions filled in. */
     public static String noteText(String text) {
-        return Tr.f(text, PIKO_RELEASE, PATCHED_RELEASE);
+        return Tr.f(text, PIKO_RELEASE, Source.PIKO.newestTested());
     }
 
     /** The notes about {@code source}. */

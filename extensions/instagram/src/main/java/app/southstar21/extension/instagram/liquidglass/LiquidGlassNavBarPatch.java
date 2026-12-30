@@ -92,6 +92,15 @@ public final class LiquidGlassNavBarPatch {
                     + "smaller. Hide slides the whole bar off the bottom of the screen. Scrolling up "
                     + "or switching tab brings it back. Shrunk size only applies to Shrink. The Material 3 "
                     + "Expressive bars fold to the open tab instead of getting smaller, and the docked one stays.");
+    static final BooleanSetting SEARCH_APART = new BooleanSetting("liquid_glass_search_apart",
+            "Search on its own", "Search gets a round button of its own beside the bar.", false, false)
+            .help("Takes Search out of the bar and puts it in a round button next to it. With Shrink while "
+                    + "scrolling on, scrolling down leaves only the open tab and Search, each in a circle. "
+                    + "Scrolling up or tapping the open tab brings the other tabs back. The docked bar keeps "
+                    + "Search with the other tabs, and so does a bar with too little room or no Search tab.");
+    static final BooleanSetting ON_WIDE = new BooleanSetting("liquid_glass_on_wide_screens",
+            "Bar on wide screens", "On a tablet or an unfolded phone, Instagram looks as on a phone, with this bar "
+            + "instead of tabs at the side.", true, false);
     static final BooleanSetting HIDE_STATUS_BAR = new BooleanSetting("liquid_glass_hide_status_bar",
             "Hide status bar", "Also hide the Android status bar while the bar is hidden.", false, false)
             .help("Only works with When scrolling set to Hide. Swipe down from the top edge to peek at the status bar.");
@@ -333,7 +342,8 @@ public final class LiquidGlassNavBarPatch {
                     SOLID_REELS.shownWhen(EXTEND_CONTENT).appliesWhen(() -> SOLID.get() && floats()),
                     EXPRESSIVE_REELS.shownWhen(EXPRESSIVE), EXPRESSIVE_REELS_CENTER.shownWhen(EXPRESSIVE),
                     SOLID_FULL_SCREEN.shownWhen(SOLID)
-                            .appliesWhen(() -> EXTEND_CONTENT.get() || !floats()), SHRINK_ON_SCROLL,
+                            .appliesWhen(() -> EXTEND_CONTENT.get() || !floats()), SEARCH_APART, ON_WIDE,
+                    SHRINK_ON_SCROLL,
                     SCROLL_ACTION.shownWhen(SHRINK_ON_SCROLL),
                     HIDE_STATUS_BAR.shownWhen(SHRINK_ON_SCROLL)
                             .appliesWhen(() -> SCROLL_ACTION.get() == SCROLL_HIDE),
@@ -634,6 +644,24 @@ public final class LiquidGlassNavBarPatch {
             Log.e(TAG, "Navigation gap hook failed", t);
         }
         return margin;
+    }
+
+    /** Whether Instagram gets its phone layout on a wide screen, from the first time it asks until it restarts. */
+    private static Boolean phoneLayout;
+
+    /**
+     * Called by the patch wherever Instagram asks whether a width is a wide screen's, where it has its
+     * tabs at the side: with {@code true} it isn't one. One answer for as long as Instagram runs, or
+     * some of its pages would be laid out for a phone and others for a tablet.
+     */
+    public static boolean phoneLayout() {
+        try {
+            if (phoneLayout == null) phoneLayout = ON_WIDE.get() && barActive();
+            return phoneLayout;
+        } catch (Throwable t) {
+            Log.e(TAG, "Wide screen check failed", t);
+            return false;
+        }
     }
 
     /**

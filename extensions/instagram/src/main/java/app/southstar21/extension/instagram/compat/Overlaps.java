@@ -116,6 +116,7 @@ public final class Overlaps {
         TOPICS.put("yield:look_accent", new Topic("Colors", "palette", PURPLE, false, "hushgram_accent_color"));
         TOPICS.put("yield:look_black", new Topic("Dark mode", "moon", SLATE, false));
         TOPICS.put("yield:look_font", new Topic("Font", "type", BLUE, false, "hushgram_font"));
+        TOPICS.put("yield:look_emoji", new Topic("Emoji", "type", BLUE, false, "hushgram_emoji_font", "hushgram_noto_emoji"));
         TOPICS.put("yield:look_header", new Topic("Home header", "text", VIOLET, false,
                 "hushgram_header_text", "hushgram_header_picture"));
         TOPICS.put("yield:look_ring_color", new Topic("Story rings", "ring", ORANGE, false, "hushgram_story_ring_color"));
@@ -132,6 +133,7 @@ public final class Overlaps {
         TOPICS.put("yield:look_material_you", new Topic("Colors", "palette", PURPLE, false, "material_you_theme"));
         TOPICS.put("yield:look_amoled", new Topic("Dark mode", "moon", SLATE, false, "amoled_theme"));
         TOPICS.put("yield:look_piko_font", new Topic("Font", "type", BLUE, false));
+        TOPICS.put("yield:look_piko_emoji", new Topic("Emoji", "type", BLUE, false));
         TOPICS.put("yield:look_piko_rings", new Topic("Story size", "stories", ORANGE, false, "customise_story_ring_size"));
     }
 

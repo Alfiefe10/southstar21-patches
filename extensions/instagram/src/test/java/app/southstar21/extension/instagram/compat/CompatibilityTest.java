@@ -152,4 +152,12 @@ public class CompatibilityTest {
         }
         assertEquals("topics nothing uses", new HashSet<>(), topics);
     }
+
+    /** Only releases someone ran both on: a new target version isn't one until it's written down. */
+    @Test
+    public void thePageNamesTheReleasesTestedOn() {
+        assertEquals("Tested with HushGram 0.0.27 on Instagram 460.", Compatibility.Source.HUSHGRAM.tested());
+        assertEquals("Tested with Piko 3.13.0 on Instagram 460.", Compatibility.Source.PIKO.tested());
+        assertEquals("458 and 460", Compatibility.noteText("%1$s and %2$s"));
+    }
 }

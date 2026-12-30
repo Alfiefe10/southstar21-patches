@@ -27,8 +27,9 @@ public final class BarSizes {
         notedAt = now;
         try {
             View root = bar.getRootView();
-            int id = bar.getResources().getIdentifier("swipeable_tab_view_pager", "id", "com.instagram.android");
-            View page = id == 0 ? null : root.findViewById(id);
+            View page = shown(root, "swipeable_tab_view_pager");
+            // Accounts without tabs that swipe have the pages in the main container.
+            if (page == null) page = shown(root, "layout_container_main");
             int[] at = new int[2];
             int gap = -1;
             if (page != null) {
@@ -45,6 +46,12 @@ public final class BarSizes {
         } catch (Throwable ignored) {
             // A report without the sizes.
         }
+    }
+
+    private static View shown(View root, String name) {
+        int id = root.getResources().getIdentifier(name, "id", "com.instagram.android");
+        View view = id == 0 ? null : root.findViewById(id);
+        return view != null && view.isShown() && view.getHeight() > 0 ? view : null;
     }
 
     /** "bar 186, page ends 39 above the bottom, navigation 63, window 1440 x 3120"; -1 is unknown. */

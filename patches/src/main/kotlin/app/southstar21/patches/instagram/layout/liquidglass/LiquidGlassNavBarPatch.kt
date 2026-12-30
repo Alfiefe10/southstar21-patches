@@ -198,6 +198,29 @@ val liquidGlassNavBarPatch = bytecodePatch(
             """,
         )
 
+        // A tablet or an unfolded phone gets Instagram's tabs at the side, and no bar at the bottom
+        // for ours to take the place of. Its checks for a wide screen can answer no, which gives it
+        // its phone layout. Optional: without it Instagram decides, as before.
+        optionalHook(PATCH_NAME, "wide screens") { WideScreenFingerprint.classDef }?.let { screens ->
+            val checks = wideChecks(screens)
+            check(checks.size == 3) { "${checks.size} checks for a wide screen instead of 3" }
+            screens.methods.filter { method -> checks.any { it.name == method.name && it.parameterTypes == method.parameterTypes } }
+                .forEach { check ->
+                    check.addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static { }, $EXTENSION_CLASS->phoneLayout()Z
+                            move-result v0
+                            if-eqz v0, :instagram_decides
+                            const/4 v0, 0x0
+                            return v0
+                            :instagram_decides
+                            nop
+                        """,
+                    )
+                }
+        }
+
         markExtensionIncluded(EXTENSION_CLASS)
     }
 }

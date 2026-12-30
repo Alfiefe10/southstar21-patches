@@ -2,6 +2,8 @@ package app.southstar21.patches.instagram.layout.liquidglass
 
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -92,3 +94,31 @@ internal object TabBarScrollBehaviorFingerprint : Fingerprint(
             } == true
     },
 )
+
+/** From these widths in dp a screen is medium, and expanded. */
+private val WIDE_FROM = listOf(600L, 840L)
+
+private fun Method.isWideCheck(parameters: List<String>) = AccessFlags.STATIC.isSet(accessFlags) && returnType == "Z" &&
+    parameterTypes.map { it.toString() } == parameters &&
+    implementation?.instructions?.mapNotNull { (it as? WideLiteralInstruction)?.wideLiteral }?.containsAll(WIDE_FROM) == true
+
+/**
+ * Instagram's `isWide(int widthDp)`, which its tab bar, its pages and its players all ask. A wide
+ * screen has the tabs at the side. Its class has two more, see [wideChecks].
+ */
+internal object WideScreenFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("I"),
+    custom = { method, classDef ->
+        method.isWideCheck(listOf("I")) && classDef.methods.any { it.isWideCheck(listOf("F", "I", "I")) }
+    },
+)
+
+/** Every check for a wide screen in that class: by the width, by the density and the size in pixels, and by both sides in dp. */
+internal fun wideChecks(classDef: ClassDef) = classDef.methods.filter { method ->
+    method.isWideCheck(listOf("I")) || method.isWideCheck(listOf("F", "I", "I")) ||
+        (
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+                method.parameterTypes.map { it.toString() } == listOf("I", "I")
+            )
+}

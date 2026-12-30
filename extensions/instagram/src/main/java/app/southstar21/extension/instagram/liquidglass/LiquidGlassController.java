@@ -141,9 +141,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     }
 
     private static int instagramId(View view, String name) {
-        android.content.res.Resources res = view.getResources();
-        int id = res.getIdentifier(name, "id", "com.instagram.android");
-        return id != 0 ? id : res.getIdentifier(name, "id", view.getContext().getPackageName());
+        return app.southstar21.extension.instagram.IgIds.find(view.getContext(), name);
     }
 
     /** Installs on Instagram's bar: also routes the window's touches and samples the backdrop. */
@@ -414,7 +412,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         }
         if (paused || !bar.isAttachedToWindow() || bar.getVisibility() != View.VISIBLE
                 || styleSource.get().solid) return;
-        glass.getPill().round(sampleRect);
+        glass.getArea().round(sampleRect);
         // What the window shows now has the last change in it: the samples taken while it
         // changed copied the frame before.
         if (!sampler.sampleNow(sampleRect, dp(20))) {
@@ -569,7 +567,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 }
             }
             if (bar.getVisibility() == View.VISIBLE && !preview && !solid && live) {
-                glass.getPill().round(sampleRect);
+                glass.getArea().round(sampleRect);
                 sampler.maybeSample(sampleRect, dp(20));
                 // These samples copy the frame before this one: one more once it has settled.
                 sampleSoon();
