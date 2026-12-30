@@ -99,7 +99,6 @@ public final class Overlaps {
         TOPICS.put("clash:hide_on_reels", new Topic("Bar on Reels", "reels", PINK, false));
         TOPICS.put("clash:classic_layout", new Topic("Reels behind the bar", "reels", PINK, false));
         TOPICS.put("clash:reel_space", new Topic("Space under reels", "reels", PINK, false));
-        TOPICS.put("clash:reels_behind", new Topic("Reel captions", "reels", PINK, false));
         TOPICS.put("clash:fit_reel", new Topic("Reel size", "expand", PINK, false));
         TOPICS.put("clash:match_frame_rate", new Topic("Video frame rate", "video", TEAL, false));
         // Yields.

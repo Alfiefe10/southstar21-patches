@@ -109,17 +109,23 @@ public class CompatibilityTest {
 
     @Test
     public void theirSettingsAreFoundForTheClashes() {
-        assertFalse(clash("reels_behind").theirsOn());
         assertFalse(clash("classic_layout").theirsOn());
         assertFalse(clash("reel_space").theirsOn());
-        hush.putRaw("hushgram_glass_tab_bar_reels_behind", true);
         hush.putRaw("hushgram_reel_tab_bar_gap", 8);
-        assertTrue(clash("reels_behind").theirsOn());
         assertTrue(clash("reel_space").theirsOn());
-        // With the Classic layout reels never run behind the bar.
         hush.putRaw("hushgram_tab_bar_layout", "CLASSIC");
         assertTrue(clash("classic_layout").theirsOn());
-        assertFalse(clash("reels_behind").theirsOn());
+    }
+
+    /** Both lift the reels then, and settle it between them (see SharedLift): nothing to turn off. */
+    @Test
+    public void hushGramsLiftIsKnownAndNoClash() {
+        assertFalse(Compatibility.hushGramLiftsReels());
+        hush.putRaw("hushgram_glass_tab_bar_reels_behind", true);
+        assertTrue(Compatibility.hushGramLiftsReels());
+        for (Compatibility.Clash clash : Compatibility.clashes(Compatibility.Source.HUSHGRAM)) assertFalse(clash.id, clash.theirsOn());
+        hush.putRaw("hushgram_paused", true);
+        assertFalse(Compatibility.hushGramLiftsReels());
     }
 
     private static Compatibility.Clash clash(String id) {
