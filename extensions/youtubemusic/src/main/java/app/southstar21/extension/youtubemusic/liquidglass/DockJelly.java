@@ -11,7 +11,6 @@ import android.graphics.RectF;
 import android.view.View;
 import app.southstar21.extension.shared.liquidglass.Jelly;
 import app.southstar21.extension.shared.liquidglass.Melt;
-import app.southstar21.extension.youtubemusic.settings.Settings;
 
 /**
  * The docked player in Jelly mode: {@link DockMelt}'s shapes in place of the tab bar's pill, drawn
@@ -36,7 +35,7 @@ final class DockJelly extends JoinedGlass {
     /** The player comes or goes; false to have it done as without Jelly mode. */
     boolean go(boolean out, Context context) {
         if (active && !tied && melt.isOut() == out) return true;
-        if (!Jelly.allowed(context, Settings.jellyMode())) {
+        if (!Jelly.allowed(context, NavbarStyle.jelly())) {
             active = false;
             return false;
         }
@@ -98,7 +97,7 @@ final class DockJelly extends JoinedGlass {
     boolean follow(float slide, boolean home, float dt, Context context) {
         if (!active) {
             // Only once the player was open: as it opens, the song bar leaves with its page as ever.
-            if (slide >= 0.5f || !Jelly.allowed(context, Settings.jellyMode())) return false;
+            if (slide >= 0.5f || !Jelly.allowed(context, NavbarStyle.jelly())) return false;
             melt.snap(true);
             melt.songBar.spring.snap(0f);
             active = true;

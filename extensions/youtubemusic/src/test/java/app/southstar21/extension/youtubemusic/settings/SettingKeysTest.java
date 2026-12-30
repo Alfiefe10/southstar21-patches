@@ -72,6 +72,11 @@ public class SettingKeysTest {
             "boolean player_cover_double_tap false",
             "boolean player_title_album false",
             "boolean player_mini_save false",
+            "boolean player_mini_hide_cast false",
+            "boolean player_title_hold false",
+            "int player_button_ground 0",
+            "boolean player_cover_light false",
+            "boolean liquid_glass_plain_player false",
             "boolean player_speed_button false",
             "int player_speed_memory 0",
             "int player_speed 100",
@@ -102,10 +107,13 @@ public class SettingKeysTest {
     private static final Map<String, Object> MENU = new LinkedHashMap<>();
 
     static {
+        // Liquid Glass, which everyone had before there was a choice.
+        MENU.put("bar_style", 1);
         MENU.put("glass_look", "");
         MENU.put("liquid_glass_lightweight", 0);
         MENU.put("glass_look_bottom_blur", true);
         MENU.put("glass_look_edge_only", false);
+        MENU.put("liquid_glass_plain_player", false);
         MENU.put("liquid_glass_jelly", true);
         MENU.put("hide_ask_music", true);
         MENU.put("player_color_enabled", false);
@@ -115,12 +123,15 @@ public class SettingKeysTest {
         MENU.put("player_color_custom_hue", 220);
         MENU.put("player_color_custom_shade", 40);
         MENU.put("player_icon_only_buttons", false);
+        MENU.put("player_button_ground", 0);
         MENU.put("player_hide_dislike", false);
         MENU.put("player_hide_cover_player", false);
         MENU.put("player_cover_size", 0);
         MENU.put("player_square_art", false);
+        MENU.put("player_cover_light", false);
         MENU.put("player_cover_double_tap", false);
         MENU.put("player_title_album", false);
+        MENU.put("player_title_hold", false);
         MENU.put("player_button_size", 1);
         MENU.put("player_queue_cover_size", 0);
         MENU.put("player_keep_open_on_mix", true);
@@ -129,6 +140,7 @@ public class SettingKeysTest {
         MENU.put("player_mini_cover_size", 1);
         MENU.put("player_mini_spin", false);
         MENU.put("player_mini_save", false);
+        MENU.put("player_mini_hide_cast", false);
         MENU.put("player_mini_drag_seek", true);
         MENU.put("player_mini_seek_seconds", 2);
         MENU.put("player_hold_to_seek", false);
@@ -232,7 +244,8 @@ public class SettingKeysTest {
     @Test
     public void eachSettingStoresUnderItsKey() {
         for (Setting setting : menuSettings()) {
-            // The look is kept value by value (see GlassLookTest).
+            // The look is kept value by value (see GlassLookTest), the style by the bar's kit (see BarStylesTest).
+            if (setting.key.equals("bar_style")) continue;
             if (NOT_STORED.contains(setting.key) || setting.key.startsWith("glass_look")) continue;
             TestPreferences prefs = TestPreferences.load(new HashMap<>());
             Object other;

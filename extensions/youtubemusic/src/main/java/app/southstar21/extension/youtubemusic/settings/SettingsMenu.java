@@ -43,6 +43,7 @@ import java.util.Map;
 
 import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
+import app.southstar21.extension.youtubemusic.liquidglass.BarStyles;
 
 /**
  * Full-screen southstar21 Patches menu, built like the Instagram patches' menu: it grows out of the
@@ -200,8 +201,8 @@ public final class SettingsMenu {
         this.activity = activity;
         // The phone's, YouTube Music's or the picked language, read again each time the menu opens.
         Settings.applyMenuLanguage(activity);
-        // YouTube Music's bar is always glass, so the menu's switches and sliders are too.
-        Fluid.setControlStyle(() -> true);
+        // The menu's switches and sliders go with the navigation bar.
+        BarStyles.dressMenu(activity);
         this.density = activity.getResources().getDisplayMetrics().density;
         home = new MenuHome(this);
         patchPages = new MenuPatchPages(this);
@@ -542,6 +543,14 @@ public final class SettingsMenu {
     }
 
     /** Shrinks the menu back into its button, YouTube Music coming back with it, then closes it. */
+    private Runnable afterClose;
+
+    /** Closes the menu, then runs {@code then} in YouTube Music, e.g. to open Morphe Patches' settings. */
+    void closeThen(Runnable then) {
+        afterClose = then;
+        close();
+    }
+
     void close() {
         if (closing) return;
         closing = true;
@@ -551,6 +560,7 @@ public final class SettingsMenu {
         long duration = Math.max(200, Math.round(440 * Math.min(1f, openProgress)));
         refreshBackdrop(() -> animateOpen(0f, duration, () -> {
             if (dialog.isShowing()) dialog.dismiss();
+            if (afterClose != null) afterClose.run();
         }));
     }
 
@@ -706,6 +716,7 @@ public final class SettingsMenu {
     void languageChanged() {
         Dims.turnToMenuDirection(root);
         replaceTop();
+        restart.languageChanged();
     }
 
     /** Builds the page on top again in place, scrolled where it was, e.g. after a reset. */
@@ -713,6 +724,8 @@ public final class SettingsMenu {
         Page page = stack.peek();
         if (page == null || pages.getChildCount() == 0) return;
         endFlight();
+        // The accent goes with the bar's style, which may be another one now.
+        palette = null;
         View old = pages.getChildAt(pages.getChildCount() - 1);
         // Going back (Undo tapped as a page slides away): the page on top is the one under it.
         if (old == leaving && pages.getChildCount() >= 2) old = pages.getChildAt(pages.getChildCount() - 2);
@@ -944,6 +957,15 @@ public final class SettingsMenu {
         backTop.setClipToOutline(true);
     }
 
+    private float backRadius;
+    /** The dragged page's rounded corners, one outline for every move of the finger. */
+    private final android.view.ViewOutlineProvider backOutline = new android.view.ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, android.graphics.Outline outline) {
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), backRadius);
+        }
+    };
+
     /** The page shrinks a little (never grows) and moves with the finger, rounding its corners. */
     private void dragBack(float progress, boolean fromRight) {
         if (backTop == null) return;
@@ -953,13 +975,9 @@ public final class SettingsMenu {
         backTop.setScaleX(scale);
         backTop.setScaleY(scale);
         backTop.setTranslationX((fromRight ? -1 : 1) * dp(40) * eased);
-        float radius = dp(28) * eased;
-        backTop.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, android.graphics.Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
-            }
-        });
+        backRadius = dp(28) * eased;
+        if (backTop.getOutlineProvider() != backOutline) backTop.setOutlineProvider(backOutline);
+        else backTop.invalidateOutline();
         backBelow.setTranslationX(-slide() * width * 0.3f * (1f - eased * 0.6f));
         backBelow.setAlpha(0.6f + 0.25f * eased);
     }

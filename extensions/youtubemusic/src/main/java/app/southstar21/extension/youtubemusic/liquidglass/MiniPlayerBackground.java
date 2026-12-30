@@ -12,6 +12,8 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewParent;
 
+import app.southstar21.extension.shared.bar.BarLook;
+import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
 import app.southstar21.extension.youtubemusic.player.SeekBarColor;
 
 /**
@@ -25,6 +27,7 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
     /** 1 while the mini player shows, 0 once the full player is open. */
     private float glassAlpha = 1f;
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF ring = new RectF();
 
     MiniPlayerBackground(MiniPlayerGlass host) {
@@ -75,6 +78,7 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
                 original.draw(canvas);
             }
             drawArtBackdrop(canvas, 1f - glassAlpha);
+            PlayerTweaksPatch.drawCoverLight(canvas);
         }
         if (glassAlpha <= 0f) return;
         // Docked, the album art stands alone, ringed by the progress: no glass behind it.
@@ -83,6 +87,14 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
         if (host.docked) {
             DockJelly jelly = Dock.melting();
             drawRing(canvas, jelly == null ? glassAlpha : glassAlpha * jelly.ringAlpha());
+            return;
+        }
+        BarLook flat = NavbarStyle.flat();
+        if (flat != null) {
+            RectF card = host.glass.getPill();
+            float radius = card.height() / 2f * flat.round;
+            cardPaint.setColor(withAlpha(flat.card, glassAlpha));
+            canvas.drawRoundRect(card, radius, radius, cardPaint);
             return;
         }
         // The glass card fades through a layer, only as large as the card.
@@ -392,7 +404,9 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
         float r = Math.min(a.getWidth() * a.getScaleX(), a.getHeight() * a.getScaleY()) / 2f
                 + MiniPlayerGlass.RING_GAP_DP * host.density;
         ring.set(cx - r, cy - r, cx + r, cy + r);
-        drawRing(canvas, ringPaint, ring, host.density, NavbarStyle.miniPlayer().ring, progress, alpha);
+        BarLook flat = NavbarStyle.flat();
+        if (flat != null) FlatPaint.ring(canvas, ringPaint, ring, host.density, flat, progress, MiniPlayerGlass.playing, alpha);
+        else drawRing(canvas, ringPaint, ring, host.density, NavbarStyle.miniPlayer().ring, progress, alpha);
     }
 
     /** The progress ring around the docked art, in {@code color} ({@link GlassLook#RING_RED} and so on). */

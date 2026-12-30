@@ -16,6 +16,7 @@ Player tweaks/fades: ok
 Player tweaks/playback state: ok
 Player tweaks/square album art: ok
 Player tweaks/album from the title: ok
+Player tweaks/album from the title, description: ok
 Disable dynamic player color/cover shade: ok
 Disable dynamic player color/panel name: ok
 Library tweaks/downloads tab: ok

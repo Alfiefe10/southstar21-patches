@@ -8,12 +8,14 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 
+import app.southstar21.extension.shared.bar.BarLook;
 import app.southstar21.extension.shared.settings.Dims;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.southstar21.extension.youtubemusic.Res;
+import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.youtubemusic.compat.Compatibility;
 
 /**
@@ -48,6 +50,16 @@ public final class LiquidGlassNavBarPatch {
         return isIncluded() && !standingDown();
     }
 
+    /** Whether the full player's buttons are glass now, so the glass sizes and moves them. */
+    public static boolean glassPlayer() {
+        return active() && NavbarStyle.flat() == null && !app.southstar21.extension.youtubemusic.settings.Settings.plainPlayerButtons();
+    }
+
+    /** Whether the full player's background is the blurred album art, which the glass draws. */
+    public static boolean blurredPlayer() {
+        return active() && !MiniPlayerGlass.ownBackground();
+    }
+
     /** How far the mini player shows, as the glass goes by: 1 at rest, 0 with the player open. */
     public static float miniPlayerShown() {
         return Dock.shown;
@@ -58,7 +70,9 @@ public final class LiquidGlassNavBarPatch {
      * {@code ring} is the middle of its line.
      */
     public static void drawCoverRing(Canvas canvas, Paint paint, RectF ring, float density, float progress, float alpha) {
-        MiniPlayerBackground.drawRing(canvas, paint, ring, density, GlassLook.RING_RED, progress, alpha);
+        BarLook flat = NavbarStyle.flat();
+        if (flat != null) FlatPaint.ring(canvas, paint, ring, density, flat, progress, MiniPlayerGlass.playing, alpha);
+        else MiniPlayerBackground.drawRing(canvas, paint, ring, density, GlassLook.RING_RED, progress, alpha);
     }
 
     /** Set once the glass bar is up: from then on the content runs on under the bar. */
@@ -161,6 +175,10 @@ public final class LiquidGlassNavBarPatch {
             if (!(bar instanceof ViewGroup) || installed.contains(bar)) return;
             if (!(bar.getParent() instanceof ViewGroup)) return;
 
+            // Colors of the old one's resources go with it.
+            NavbarStyle.reload();
+            GlassGarage.init(activity);
+            BarLook.watch(STYLE);
             LiquidGlassController controller = new LiquidGlassController((ViewGroup) bar, null, true);
             controller.install();
             installed.add(bar);
@@ -254,6 +272,21 @@ public final class LiquidGlassNavBarPatch {
         } catch (Throwable t) {
             Log.e(TAG, "Glass look change", t);
         }
+    }
+
+    /** Held here: the kit only keeps it weakly. */
+    private static final Runnable STYLE = LiquidGlassNavBarPatch::styleChanged;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable SHOW_STYLE = () -> {
+        Activity activity = YouTubeMusicHooks.mainOr(null);
+        if (activity != null) onLookChanged(activity);
+    };
+
+    /** Another style, or something about the solid or Expressive bar: shown once everything of it is stored. */
+    static void styleChanged() {
+        NavbarStyle.reload();
+        MAIN.removeCallbacks(SHOW_STYLE);
+        MAIN.post(SHOW_STYLE);
     }
 
     private static void invalidateAll(View view) {

@@ -23,7 +23,6 @@ import app.southstar21.extension.shared.liquidglass.Goo;
 import app.southstar21.extension.shared.liquidglass.GooPath;
 import app.southstar21.extension.shared.liquidglass.Jelly;
 import app.southstar21.extension.shared.liquidglass.Melt;
-import app.southstar21.extension.youtubemusic.settings.Settings;
 
 /**
  * The player's three buttons in Jelly mode, while they are pressed or melt together as the player
@@ -101,7 +100,7 @@ final class ButtonJelly {
     boolean page(float progress, ViewGroup row, Context context) {
         boolean ends = progress <= 0.02f || progress >= 0.999f;
         if (ends || page <= 0.02f || page >= 0.999f) {
-            opens = Jelly.allowed(context, Settings.jellyMode());
+            opens = Jelly.allowed(context, NavbarStyle.jelly());
         }
         // Down with Jelly mode still off, or resting: ready as one drop after all.
         if (opens && page <= 0.02f && !ends && !melt.waiting()) melt.page(0f, false, true, false);
@@ -116,7 +115,7 @@ final class ButtonJelly {
 
     /** A button is pressed; false if it's to move as without Jelly mode. */
     boolean press(JellyGlass.Drop drop, ViewGroup row) {
-        if (!drops[ButtonMelt.PLAY].present || !Jelly.allowed(row.getContext(), Settings.jellyMode())) return false;
+        if (!drops[ButtonMelt.PLAY].present || !Jelly.allowed(row.getContext(), NavbarStyle.jelly())) return false;
         for (int i = 0; i < 3; i++) {
             if (drops[i] != drop) continue;
             place();

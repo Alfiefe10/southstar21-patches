@@ -431,8 +431,19 @@ final class LiquidGlassDrawable extends Drawable {
         drawnStyle = style;
     }
 
+    private boolean off;
+
+    /** Draws nothing while another bar shows in its place ({@link KitBar}). */
+    void setOff(boolean off) {
+        if (this.off == off) return;
+        this.off = off;
+        backdropStale = true;
+        invalidateSelf();
+    }
+
     @Override
     public void draw(Canvas canvas) {
+        if (off) return;
         style = styleSource.get();
         followStyle();
         if (style.lightweight() != drawnLightweight) {

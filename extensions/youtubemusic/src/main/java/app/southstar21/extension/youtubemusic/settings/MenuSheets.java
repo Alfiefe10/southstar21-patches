@@ -89,8 +89,7 @@ final class MenuSheets {
 
     /** {@link #languageLabel} with the flag of the language it shows, for the Language row. */
     String languageLabelWithFlag(String choice) {
-        String flag = Tr.flag(languageCode(choice));
-        return flag.isEmpty() ? languageLabel(choice) : flag + "  " + languageLabel(choice);
+        return Tr.withFlag(languageCode(choice), languageLabel(choice));
     }
 
     /**

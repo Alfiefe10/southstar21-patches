@@ -50,36 +50,7 @@ final class LensLayout {
         if (owner.getTranslationY() != ty) owner.setTranslationY(ty);
         if (owner.getAlpha() != owner.bar.getAlpha()) owner.setAlpha(owner.bar.getAlpha());
 
-        View selected = selectedTab();
-        // Back from Search YouTube Music marks no tab selected, though it shows a tab's page
-        // again (Home's, whichever tab Search was opened from) with that tab's filled icon. Once
-        // none has been marked for longer than a switch between tabs takes, the lens goes to the
-        // tab whose icon is filled, told by how much of it is painted.
-        if (selected != null) {
-            noneSince = 0;
-            noneHandled = false;
-        } else if (owner.lastSelected != null && !noneHandled) {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (noneSince == 0) {
-                noneSince = now;
-                // Nothing else may draw meanwhile: a frame to look again.
-                owner.postInvalidateDelayed(NONE_GRACE_MS + 20);
-            } else if (now - noneSince >= NONE_GRACE_MS) {
-                noneHandled = true;
-                View filled = filledTab();
-                if (filled != null) selected = filled;
-            }
-        }
-        // While YouTube Music switches tabs there can be a frame with none selected. Keep the lens
-        // where it is instead of hiding it and then snapping it onto the new tab.
-        if (selected == null && owner.lastSelected != null && owner.tabs.views().contains(owner.lastSelected)
-                && owner.lastSelected.getVisibility() != View.GONE) {
-            selected = owner.lastSelected;
-        }
-        // On a cold start YouTube Music opens Home without marking any tab selected, so the lens
-        // had nowhere to sit and flew in from nowhere on the first press. Start it on the first
-        // tab (Home) until YouTube Music selects one.
-        if (selected == null && owner.lastSelected == null) selected = firstLaidOutTab();
+        View selected = openTab();
         applySwell(selected);
         if (owner.southstar21) owner.glass.setGlow(owner.glow.value, owner.x.value + owner.getLeft() - owner.bar.getLeft());
         if (selected != owner.lastSelected) {
@@ -128,6 +99,51 @@ final class LensLayout {
             owner.asked = true;
             owner.invalidate();
         }
+    }
+
+    /** The tab whose page shows, as far as that can be told: where the lens belongs. */
+    private View openTab() {
+        View selected = selectedTab();
+        // Back from Search YouTube Music marks no tab selected, though it shows a tab's page
+        // again (Home's, whichever tab Search was opened from) with that tab's filled icon. Once
+        // none has been marked for longer than a switch between tabs takes, the lens goes to the
+        // tab whose icon is filled, told by how much of it is painted.
+        if (selected != null) {
+            noneSince = 0;
+            noneHandled = false;
+        } else if (owner.lastSelected != null && !noneHandled) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (noneSince == 0) {
+                noneSince = now;
+                // Nothing else may draw meanwhile: a frame to look again.
+                owner.bar.postInvalidateDelayed(NONE_GRACE_MS + 20);
+            } else if (now - noneSince >= NONE_GRACE_MS) {
+                noneHandled = true;
+                View filled = filledTab();
+                if (filled != null) selected = filled;
+            }
+        }
+        // While YouTube Music switches tabs there can be a frame with none selected. Keep the lens
+        // where it is instead of hiding it and then snapping it onto the new tab.
+        if (selected == null && owner.lastSelected != null && owner.tabs.views().contains(owner.lastSelected)
+                && owner.lastSelected.getVisibility() != View.GONE) {
+            selected = owner.lastSelected;
+        }
+        // On a cold start YouTube Music opens Home without marking any tab selected, so the lens
+        // had nowhere to sit and flew in from nowhere on the first press. Start it on the first
+        // tab (Home) until YouTube Music selects one.
+        if (selected == null && owner.lastSelected == null) selected = firstLaidOutTab();
+        return selected;
+    }
+
+    /** The same for another bar in the lens's place ({@link KitBar}), keeping up what it's told by. */
+    View followOpenTab() {
+        View selected = openTab();
+        if (selected != owner.lastSelected) {
+            owner.lastSelected = selected;
+            if (selected != null) noteInksSoon(selected);
+        }
+        return selected;
     }
 
     /**
@@ -314,7 +330,8 @@ final class LensLayout {
         return sum / (255f * size * size);
     }
 
-    private static android.widget.ImageView iconOf(View view) {
+    /** The first picture in {@code view} that shows one, or null. */
+    static android.widget.ImageView iconOf(View view) {
         if (view instanceof android.widget.ImageView && ((android.widget.ImageView) view).getDrawable() != null) {
             return (android.widget.ImageView) view;
         }

@@ -24,6 +24,7 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.bar.BarLook;
 import app.southstar21.extension.shared.liquidglass.Jelly;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Motion;
@@ -32,7 +33,6 @@ import java.util.ArrayList;
 import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
 import app.southstar21.extension.youtubemusic.player.SongSkip;
-import app.southstar21.extension.youtubemusic.settings.Settings;
 import app.southstar21.extension.shared.settings.Tr;
 
 /**
@@ -310,11 +310,13 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         bar.addView(box, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         chipText = text;
 
-        View previous = button(new MiniPlayerGlyph(this, MiniPlayerGlyph.PREVIOUS), previousLabel, v -> skip(false));
+        glyphs = new MiniPlayerGlyph[]{new MiniPlayerGlyph(this, MiniPlayerGlyph.PREVIOUS), playGlyph,
+                new MiniPlayerGlyph(this, MiniPlayerGlyph.NEXT)};
+        View previous = button(glyphs[0], previousLabel, v -> skip(false));
         bar.addView(previous);
         playButton = button(playGlyph, playLabel, v -> togglePlay());
         bar.addView(playButton);
-        View next = button(new MiniPlayerGlyph(this, MiniPlayerGlyph.NEXT), nextLabel, v -> skip(true));
+        View next = button(glyphs[2], nextLabel, v -> skip(true));
         bar.addView(next);
         // A long press skips back or forward within the song instead (Player tweaks); without
         // that, it's an ordinary tap when the finger lifts.
@@ -428,10 +430,49 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         page.setBackground(background);
     }
 
+    /** A song plays, as last seen while the mini player showed. */
+    static boolean playing;
+    /** The full player's buttons were last given glass. */
+    private boolean glassButtons;
+    /** What the mini player was last given its colors for, null for glass. */
+    private BarLook dressed;
+    private MiniPlayerGlyph[] glyphs;
+    /** Under the play button beside an Expressive bar, else null. */
+    private FlatPaint.Play playShape;
+
+    /** Takes the glass off or puts it on as the bar's style changes, with that style's colors. */
+    private void dress(BarLook flat) {
+        if (flat == dressed) return;
+        boolean swap = (flat == null) != (dressed == null);
+        dressed = flat;
+        chip.setBackground(flat == null ? chipGlass : new FlatPaint.Song(flat, density));
+        int ink = flat == null ? Color.WHITE : flat.ink;
+        chipText.setTextColor(ink);
+        for (MiniPlayerGlyph glyph : glyphs) glyph.setInk(ink);
+        playShape = flat == null || flat.mark == flat.surface ? null : new FlatPaint.Play(flat.mark, density);
+        if (playShape != null) playGlyph.setInk(flat.onMark);
+        playButton.setBackground(playShape);
+        // The song's text has a color in it: made again.
+        chipTitle = null;
+        // It fades as a whole only without a shadow past its edges, which that would cut off.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            chip.forceHasOverlappingRendering(flat == null);
+        }
+        if (swap && flat != null) {
+            fullGlass.restore();
+            fullCover.release();
+        }
+        fullLayoutChanged = true;
+        lastFullLayout = 0;
+        background.invalidateSelf();
+    }
+
     @Override
     public boolean onPreDraw() {
         try {
             adoptBackground();
+            BarLook flat = NavbarStyle.flat();
+            dress(flat);
             if (miniPlayer == null || !isInside(miniPlayer)) miniPlayer = page.findViewById(miniPlayerId);
             View mini = miniPlayer;
             Dock.playerShown = mini != null && isPlayerShown();
@@ -500,8 +541,14 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                     fullLayoutChanged = false;
                     lastFullLayout = now;
                 }
-                fullGlass.page(1f - slide(shown));
-                fullGlass.apply(relayout, now);
+                if (LiquidGlassNavBarPatch.glassPlayer()) {
+                    glassButtons = true;
+                    fullGlass.page(1f - slide(shown));
+                    fullGlass.apply(relayout, now);
+                } else if (glassButtons) {
+                    glassButtons = false;
+                    fullGlass.restore();
+                }
                 // YouTube Music fades its own song color in over the page while swiping between
                 // songs, over the blurred cover: kept clear while the player is open. Without the
                 // blurred cover (lightweight glass, a neutral player color) YouTube Music's own
@@ -532,7 +579,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                     backdropFaded = fading;
                     backdropVersion = background.version();
                 }
-                if (fullCover.update(relayout, own, pulled, !pulled && !Interaction.touching(), now)) fullGlass.backdropChanged();
+                if (flat == null && fullCover.update(relayout, own, pulled, !pulled && !Interaction.touching(), now)) fullGlass.backdropChanged();
             } else {
                 fullGlass.hide();
                 fullCover.release();
@@ -617,7 +664,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                     ? layoutWatch.changed((ViewGroup) page.getParent(), page, watchArea(location[1] + t, mini))
                     : layoutChanged;
             layoutChanged = false;
-            if (changed || Interaction.moving(now) || moved || now - lastRefresh > 1000) {
+            if ((changed || Interaction.moving(now)) && flat == null || moved || now - lastRefresh > 1000) {
                 lastRefresh = now;
                 lastPosition[0] = location[0];
                 lastPosition[1] = location[1];
@@ -626,8 +673,12 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                 lastPosition[4] = chipX;
                 lastPosition[5] = chipY;
                 // The glass is drawn by the page's background, which it invalidates through its callback.
-                glass.refreshBackdrop();
-                if (chipShown) chipGlass.refreshBackdrop();
+                if (flat != null) {
+                    background.invalidateSelf();
+                } else {
+                    glass.refreshBackdrop();
+                    if (chipShown) chipGlass.refreshBackdrop();
+                }
             }
             // On a still page nothing else may draw: a second after the last frame, one more
             // moves the ring on (and the play button follows a pause from elsewhere).
@@ -671,7 +722,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         DockJelly jelly = Dock.jelly;
         View bar = tabBar;
         pin = songPin = 0f;
-        if (unclipped && !Settings.jellyMode()) {
+        if (unclipped && !NavbarStyle.jelly()) {
             unclipped = false;
             page.setClipChildren(true);
         }
@@ -695,14 +746,14 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             rested = true;
             // Room for the album art above the page once the page sets off without it: already
             // now, or it's cut off for a frame.
-            if (Settings.jellyMode() && page.getClipChildren()) {
+            if (NavbarStyle.jelly() && page.getClipChildren()) {
                 page.setClipChildren(false);
                 unclipped = true;
             }
         }
         if (!Dock.leaving && rested && below > dp(12)) {
             // Only as a motion of Jelly mode's: without it the bar closes once the player is gone.
-            Dock.leaving = Jelly.allowed(page.getContext(), Settings.jellyMode());
+            Dock.leaving = Jelly.allowed(page.getContext(), NavbarStyle.jelly());
             if (!Dock.leaving) rested = false;
         } else if (Dock.leaving && below < dp(6)) {
             Dock.leaving = false;
@@ -1035,7 +1086,8 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             // Faded, the chip draws its own glass again (the tab bar's only draws it at rest).
             chipGlass.invalidateSelf();
         }
-        boolean playing = isPlaying();
+        playing = isPlaying();
+        if (playShape != null) playShape.set(playing);
         playGlyph.setKind(playing ? MiniPlayerGlyph.PAUSE : MiniPlayerGlyph.PLAY);
         playButton.setContentDescription(Tr.t(playing ? pauseLabel : playLabel));
         // The chip is laid out at its parent's top left; the translation places it over the
@@ -1049,6 +1101,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         // As wide as the tab bar and the docked art together: from the pill's left end (in the
         // bar's container, the chip's parent) to the capsule's right end.
         int width = Math.round(px) + page.getWidth() - capsuleRightInset - Dock.leftInset;
+        // Next to a narrow Expressive bar it goes on past both ends, for the title.
+        int past = NavbarStyle.flat() == null ? 0
+                : NavbarStyle.songPast(width, ((View) chip.getParent()).getWidth(), page.getResources().getDisplayMetrics().density);
+        width += 2 * past;
         ViewGroup.LayoutParams lp = chip.getLayoutParams();
         int height = dp(NavbarStyle.miniPlayer().songHeightDp);
         if (lp != null && width > 0 && (lp.width != width || lp.height != height)) {
@@ -1058,7 +1114,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         }
         int w = chip.getWidth(), h = chip.getHeight();
         if (w == 0 || h == 0) return;
-        float x = px + page.getWidth() - capsuleRightInset - w - chip.getLeft();
+        float x = px + page.getWidth() - capsuleRightInset + past - w - chip.getLeft();
         float y = py + songPin + capsuleTop - dp(CHIP_GAP_DP) - h - chip.getTop();
         DockJelly jelly = Dock.melting();
         ((MiniPlayerChip) chip).melt(jelly == null ? 1f : jelly.textAlpha(), jelly == null ? 0f : jelly.songOffset());
@@ -1329,7 +1385,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             text.append("  ");
             int start = text.length();
             text.append(subtitle.toString());
-            text.setSpan(new ForegroundColorSpan(0xA6FFFFFF), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new ForegroundColorSpan(dressed == null ? 0xA6FFFFFF : dressed.soft), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             text.setSpan(new RelativeSizeSpan(13f / 14f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         // The song's own words, never the menu's translations of them.
@@ -1533,10 +1589,12 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     /**
      * Whether the full player keeps YouTube Music's own background instead of the blurred cover:
      * with lightweight glass (the settings menu's choice), and with Neutral player color on,
-     * whose plain color is what was asked for behind the player.
+     * whose plain color is what was asked for behind the player. The solid and Expressive bars leave the
+     * player as it is, too.
      */
     static boolean ownBackground() {
-        return app.southstar21.extension.youtubemusic.settings.Settings.lightweightGlass()
+        return NavbarStyle.flat() != null
+                || app.southstar21.extension.youtubemusic.settings.Settings.lightweightGlass()
                 || app.southstar21.extension.youtubemusic.playercolor.PlayerColorPatch.isIncluded()
                 && app.southstar21.extension.youtubemusic.settings.Settings.playerColorEnabled();
     }
