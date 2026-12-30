@@ -6,6 +6,7 @@ import android.content.ContextWrapper;
 import android.content.res.Resources;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 
@@ -91,6 +92,20 @@ public final class NavBar {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static Map<?, ?> data;
+    static final OpenPages PAGES = new OpenPages();
+
+    /** X composes the open tab with these pages over it, the topmost last. */
+    public static void pages(List<?> pages) {
+        if (!hosts()) return;
+        try {
+            if (!PAGES.now(pages, SystemClock.uptimeMillis())) return;
+            // The bar itself may not be composed again for it.
+            LiveBar bar = live.get();
+            if (bar != null) MAIN.post(bar::openTab);
+        } catch (Throwable t) {
+            LATCH.stopped("Reading the open pages", t);
+        }
+    }
 
     /**
      * Whether X has to keep its bar open: while ours is there, which shrinks and hides by itself. What X puts

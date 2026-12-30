@@ -48,6 +48,7 @@ val xNavigationBarPatch = bytecodePatch(
         val sides = findSides(pill)
         val badges = findBadges()
         val landing = findLanding(pill, badges)
+        val pages = findPages()
         val look = findTabLook(pill, landing)
         val haze = findHaze(pill)
         val post = findPostButton(look, pill)
@@ -61,6 +62,10 @@ val xNavigationBarPatch = bytecodePatch(
 
         hookGlassSwitch()
         mutable(landing).addInstructions(0, "invoke-static/range { p0 .. p0 }, $NAV_BAR->landing(Ljava/lang/Object;)V")
+        mutable(pages.method).addInstructions(
+            pages.at,
+            "invoke-static/range { v${pages.register} .. v${pages.register} }, $NAV_BAR->pages(Ljava/util/List;)V",
+        )
         // While our bar is there, X never folds the bar into its small form: ours shrinks by itself.
         mutable(expand.isOpen).addInstructionsWithLabels(
             0,
