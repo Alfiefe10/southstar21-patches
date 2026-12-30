@@ -20,9 +20,11 @@ private const val LOOK_PREFIX = "look_radius_"
 private const val LOOK_BUTTON_PREFIX = "look_radius_btn_"
 private const val PILL_FROM_DP = 99.0
 
-// Drawables whose names say they belong to media, camera or creation tools or are brand assets.
+// Drawables whose names say they belong to media, camera or creation tools or are brand assets. And
+// the shades over a shared post's picture in chats (generic_xma_image_foreground_fade on a reel that
+// was replied to): the picture is clipped to a fixed radius in code, so the shade keeps the same one.
 private val EXCLUDED_NAME = Regex(
-    "camera|capture|sticker|trim|timeline|filmstrip|effect|creation|creative_tool|playhead|brand|logo",
+    "camera|capture|sticker|trim|timeline|filmstrip|effect|creation|creative_tool|playhead|brand|logo|xma_image",
 )
 
 // Drawables named as pills, capsules or ovals (message_multi_react_pill_view_background,
