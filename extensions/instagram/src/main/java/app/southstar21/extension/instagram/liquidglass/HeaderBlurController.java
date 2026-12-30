@@ -139,6 +139,8 @@ final class HeaderBlurController {
         final View divider;
         WeakReference<View> scroller;
         TopShift shift;
+        /** HushGram put its own discs behind the buttons: ours stay off until a restart. */
+        boolean otherDiscs;
         /** The icon buttons wearing glass circles, found again now and then. */
         final ArrayList<View> buttons = new ArrayList<>();
         final ArrayList<GlassButtonDrawable> glass = new ArrayList<>();
@@ -567,7 +569,7 @@ final class HeaderBlurController {
             h.dividerAlpha = h.divider.getAlpha();
             h.divider.setAlpha(0f);
         }
-        if (glassButtons && !buttonsYield(h)) enforceButtons(h, dark);
+        if (glassButtons && !h.otherDiscs && !buttonsYield(h)) enforceButtons(h, dark);
 
         int inset = statusBarInset(h.page);
         // A story (or any full screen view) hides the status bar for a while: keep the list's shift
@@ -662,6 +664,17 @@ final class HeaderBlurController {
         }
         if (h.buttons.isEmpty()) {
             h.glassMoving = false;
+            return;
+        }
+        // Its switch turned on while Instagram runs, where Yields still has the answer from the
+        // start: it puts its disc back every 400 ms, and replacing it each time flashed (#109).
+        for (int i = 0; i < h.buttons.size(); i++) {
+            android.graphics.drawable.Drawable bg = h.buttons.get(i).getBackground();
+            if (bg == null || bg == h.glass.get(i) || !bg.getClass().getName().startsWith("app.hushgram.")) continue;
+            h.otherDiscs = true;
+            h.glassMoving = false;
+            releaseButtonProxy(h, true);
+            releaseButtons(h);
             return;
         }
         float diameter = buttonDiameter(h);
