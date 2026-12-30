@@ -37,6 +37,59 @@
       "options": []
     },
     {
+      "name": "Change package name",
+      "description": "Installs the patched app next to the original Instagram, as an app of its own with its own login. Pick the package name and app name in the options. Notifications while the app is closed, signing in through the Facebook app and Instagram links that open the app by themselves can't be promised in such a copy, and it doesn't update an Instagram that is already installed.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E1306C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "At least two parts with dots between them, each starting with a letter and made of letters, digits and underscores. Not Instagram's own.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.instagram.android.second",
+          "values": null
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name under the icon, up to 30 characters.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Instagram 2",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Community",
       "description": "Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug or suggest a feature from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
       "default": true,
@@ -117,10 +170,66 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2026.40.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.52.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.48.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.47.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.46.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.45.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -143,6 +252,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "12.54.2-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -184,6 +307,27 @@
               "version": "21.35.448",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.51.370",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.50.524",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": 29,
               "description": null
             }
@@ -373,6 +517,40 @@
             },
             {
               "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Download button",
+      "description": "Adds a download button to posts in the feed and reels. Photos, videos and every page of a carousel are saved to the gallery in the best quality Instagram has for them.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E1306C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -733,10 +911,66 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2026.40.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.52.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.48.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.47.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.46.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2026.45.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -759,6 +993,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "12.54.2-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -802,6 +1050,27 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "21.51.370",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.50.524",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -810,7 +1079,7 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Turns the bottom tab bar into floating iOS 26 style Liquid Glass with live background blur and edge refraction, with the mini player docked beside it as round album art with a progress ring, a glass playback bar above, and the content scrolling on behind them. Lightweight glass (the default, switchable to the full effect in the southstar21 Patches menu in the top bar) blurs on Android 14+ and gets a solid pill before that; the full effect adds refraction on Android 13+ and blur on Android 12+. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
+      "description": "Turns the bottom tab bar into floating iOS 26 style Liquid Glass with live background blur and edge refraction, with the mini player docked beside it as round album art with a progress ring, a glass playback bar above, and the content scrolling on behind them. Or both as Material 3 Expressive or Solid, picked in the southstar21 Patches menu in the top bar. Lightweight glass (the default, switchable to the full effect in the same menu) blurs on Android 14+ and gets a solid pill before that; the full effect adds refraction on Android 13+ and blur on Android 12+. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": true,
       "category": null,
       "compatiblePackages": [
